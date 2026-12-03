@@ -51,3 +51,10 @@ create policy "staff lê itens" on order_items for select to authenticated using
 create policy "staff altera itens" on order_items for update to authenticated using (true);
 
 alter publication supabase_realtime add table orders;
+
+-- Acesso explícito à API (o projeto não concede automaticamente a tabelas novas).
+-- O site público usa a service role no servidor; o painel usa usuários logados (RLS acima).
+grant usage on schema public to authenticated, service_role;
+grant select, update on orders, order_items to authenticated;
+grant all on orders, order_items to service_role;
+grant usage, select on sequence order_number_seq to service_role;

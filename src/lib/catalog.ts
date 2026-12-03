@@ -89,5 +89,5 @@ export const BOX_PHOTOS: Record<string, string> = {
   "box6-flakes": "/fotos/caixa6-flakes.jpg",
   "box6-garden": "/fotos/caixa6-garden.jpg",
   "box6-sea": "/fotos/caixa6-sea.jpg",
-  // box6-mystic: aguardando foto
+  "box6-mystic": "/fotos/caixa6-mystic.jpg",
 };

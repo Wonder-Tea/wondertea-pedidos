@@ -107,7 +107,10 @@ function Orders() {
   return (
     <main className="mx-auto max-w-3xl px-3 pb-24 pt-4">
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h1 className="font-serif text-2xl font-semibold">Pedidos Wonder Tea</h1>
+        <h1 className="min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Wonder Tea — painel de pedidos" className="h-10 w-auto max-w-full mix-blend-multiply" />
+        </h1>
         <div className="flex gap-2 text-sm">
           <button className={`rounded-full border px-3 py-2 ${sound ? "border-gold-500 bg-gold-50" : "border-gold-100 bg-white"}`}
             onClick={() => { if (!audio.current) audio.current = new AudioContext(); setSound((s) => { if (!s) setTimeout(beep, 50); return !s; }); }}>{sound ? "🔔 Som ligado" : "🔕 Som desligado"}</button>

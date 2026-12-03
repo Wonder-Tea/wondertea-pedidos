@@ -2,11 +2,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
 import { boxContents } from "@/lib/pricing";
-import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import Welcome, { type Quick } from "@/components/Welcome";
+
+type Filter = "ativos" | Status | "frete";
 
 const db = () => browserClient();
-const FILTERS: { id: "ativos" | Status; label: string }[] = [
-  { id: "ativos", label: "Em andamento" }, { id: "aguardando_pagamento", label: "Aguardando pgto" }, { id: "pago", label: "Pagos" },
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "ativos", label: "Em andamento" }, { id: "frete", label: "Frete a combinar" }, { id: "aguardando_pagamento", label: "Aguardando pgto" }, { id: "pago", label: "Pagos" },
   { id: "em_producao", label: "Em produção" }, { id: "pronto", label: "Prontos" }, { id: "entregue", label: "Entregues" }, { id: "cancelado", label: "Cancelados" },
 ];
 const BADGE: Record<Status, string> = {
@@ -50,7 +53,7 @@ export default function Painel() {
 
 function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<"ativos" | Status>("ativos");
+  const [filter, setFilter] = useState<Filter>("ativos");
   const [view, setView] = useState<"pedidos" | "producao" | "funil">("pedidos");
   const [open, setOpen] = useState<string>();
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -83,9 +86,9 @@ function Orders() {
     return () => { db().removeChannel(ch); clearInterval(poll); };
   }, [load]);
 
-  const visible = useMemo(() => orders.filter((o) => filter === "ativos" ? !["entregue", "cancelado"].includes(o.status) : o.status === filter), [orders, filter]);
+  const visible = useMemo(() => orders.filter((o) => filter === "ativos" ? !["entregue", "cancelado"].includes(o.status) : filter === "frete" ? isShippingToArrange(o) : o.status === filter), [orders, filter]);
   const summary = useMemo(() => productionSummary(orders), [orders]);
-  const counts = useMemo(() => orders.reduce<Record<string, number>>((m, o) => ({ ...m, [o.status]: (m[o.status] ?? 0) + 1 }), {}), [orders]);
+  const counts = useMemo<Record<string, number>>(() => ({ ...orders.reduce<Record<string, number>>((m, o) => ({ ...m, [o.status]: (m[o.status] ?? 0) + 1 }), {}), frete: orders.filter(isShippingToArrange).length }), [orders]);
 
   async function setStatus(o: Order, to: Status) {
     const patch: Record<string, unknown> = { status: to };
@@ -133,7 +136,8 @@ function Orders() {
         </section>
       ) : (
         <>
-          <div className="-mx-3 mb-3 flex gap-2 overflow-x-auto px-3 pb-1">
+          <Welcome orders={orders} active={filter} onQuick={(q: Quick) => { setFilter(q); setTimeout(() => document.getElementById("lista-pedidos")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
+          <div id="lista-pedidos" className="-mx-3 mb-3 flex scroll-mt-2 gap-2 overflow-x-auto px-3 pb-1">
             {FILTERS.map((f) => (
               <button key={f.id} onClick={() => setFilter(f.id)} className={`shrink-0 rounded-full border px-3 py-2 text-sm ${filter === f.id ? "border-gold-500 bg-gold-50 font-semibold" : "border-gold-100 bg-white"}`}>
                 {f.label}{f.id !== "ativos" && counts[f.id] ? ` (${counts[f.id]})` : ""}

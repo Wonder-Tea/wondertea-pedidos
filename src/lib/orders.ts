@@ -1,5 +1,5 @@
 import { boxContents } from "./pricing";
-import { FLAVOR_BY_ID } from "./catalog";
+import { COLLECTIONS, FLAVOR_BY_ID } from "./catalog";
 
 export type Status = "aguardando_pagamento" | "pago" | "em_producao" | "pronto" | "entregue" | "cancelado";
 export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6"; ref_id: string; label: string; quantity: number; unit_price: number; total: number; produced: boolean };
@@ -31,11 +31,12 @@ export const waLink = (phone: string, text: string) => {
 
 /** Total de pedrinhas por sabor que ainda faltam produzir (itens não produzidos), expandindo as caixas. */
 export function productionSummary(orders: Order[]) {
-  const totals = new Map<string, { name: string; shape: string; qty: number }>();
+  const totals = new Map<string, { name: string; shape: string; qty: number; coll: string }>();
   const add = (flavorId: string, qty: number) => {
     const f = FLAVOR_BY_ID.get(flavorId);
     if (!f) return;
-    const cur = totals.get(flavorId) ?? { name: f.name, shape: f.shape, qty: 0 };
+    const coll = COLLECTIONS.find((c) => c.flavors.some((x) => x.id === flavorId))?.name ?? "";
+    const cur = totals.get(flavorId) ?? { name: f.name, shape: f.shape, qty: 0, coll };
     cur.qty += qty;
     totals.set(flavorId, cur);
   };
@@ -47,5 +48,47 @@ export function productionSummary(orders: Order[]) {
       else for (const c of boxContents(i.kind, i.ref_id)) add(c.flavor.id, c.quantity * i.quantity);
     }
   }
-  return [...totals.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => b.qty - a.qty);
+  return [...totals.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => b.qty - a.qty || a.shape.localeCompare(b.shape));
+}
+
+/** Números que levam a uma ação da equipe. */
+export function attentionCounts(orders: Order[]) {
+  const c = { aguardando: 0, iniciar: 0, frete: 0, prontos: 0 };
+  for (const o of orders) {
+    if (o.status === "aguardando_pagamento") c.aguardando++;
+    if (o.status === "pago") c.iniciar++;
+    if (o.status === "pronto") c.prontos++;
+    if (o.shipping_pending && ["pago", "em_producao", "pronto"].includes(o.status)) c.frete++;
+  }
+  return c;
+}
+
+export const isShippingToArrange = (o: Order) => o.shipping_pending && ["pago", "em_producao", "pronto"].includes(o.status);
+
+export function greeting(now = new Date()) {
+  const h = now.getHours();
+  return `${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, equipe! ☕`;
+}
+
+export function longDate(now = new Date()) {
+  const s = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Semana corrente (segunda a domingo): pedidos pagos e valor pago por dia. Cancelados não entram. */
+export function weekSummary(orders: Order[], now = new Date()) {
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start); end.setDate(end.getDate() + 7);
+  const days = [0, 0, 0, 0, 0, 0, 0];
+  let count = 0, total = 0;
+  for (const o of orders) {
+    if (!o.paid_at || o.status === "cancelado") continue;
+    const d = new Date(o.paid_at);
+    if (d < start || d >= end) continue;
+    const idx = Math.floor((d.getTime() - start.getTime()) / 86400000);
+    days[Math.min(6, Math.max(0, idx))] += Number(o.total);
+    count++; total += Number(o.total);
+  }
+  return { days, count, total, todayIdx: (now.getDay() + 6) % 7 };
 }

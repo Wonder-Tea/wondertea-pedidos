@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { attentionCounts, productionSummary, weekSummary, type Order } from "./orders";
+
+const o = (p: Partial<Order>): Order => ({ id: "x", number: 1, status: "pago", customer_name: "A", customer_phone: "1", cep: "1", street: "r", address_number: "1", complement: null, district: "b", city: "São Paulo", uf: "SP", notes: null, subtotal: 58, shipping: 17, shipping_pending: false, total: 75, paid_at: null, created_at: "2026-12-01T10:00:00", order_items: [], ...p });
+const item = (kind: "unit" | "box3" | "box6", ref_id: string, quantity: number, produced = false) => ({ id: Math.random().toString(), order_id: "x", kind, ref_id, label: "", quantity, unit_price: 0, total: 0, produced });
+
+describe("productionSummary", () => {
+  it("abre as caixas por sabor e ignora pedidos não pagos e itens já produzidos", () => {
+    const s = productionSummary([
+      o({ status: "pago", order_items: [item("box6", "sea", 1), item("unit", "sea-estrela", 5)] }),
+      o({ status: "aguardando_pagamento", order_items: [item("box3", "sea", 9)] }),
+      o({ status: "em_producao", order_items: [item("box3", "sea", 1, true)] }),
+    ]);
+    const estrela = s.find((x) => x.id === "sea-estrela")!;
+    expect(estrela.qty).toBe(2 + 5);
+    expect(estrela.coll).toBe("Wonder Sea");
+    expect(s.reduce((a, b) => a + b.qty, 0)).toBe(6 + 5);
+  });
+});
+
+describe("attentionCounts", () => {
+  it("conta frete a combinar só em pedidos pagos ou adiante", () => {
+    const c = attentionCounts([
+      o({ status: "aguardando_pagamento", shipping_pending: true }),
+      o({ status: "pago", shipping_pending: true }),
+      o({ status: "pago" }), o({ status: "pronto" }),
+    ]);
+    expect(c).toEqual({ aguardando: 1, iniciar: 2, frete: 1, prontos: 1 });
+  });
+});
+
+describe("weekSummary", () => {
+  it("soma por dia a semana de segunda a domingo e ignora cancelados", () => {
+    const now = new Date("2026-12-03T15:00:00"); // quinta
+    const w = weekSummary([
+      o({ paid_at: "2026-11-30T09:00:00", total: 100 }), // segunda
+      o({ paid_at: "2026-12-03T09:00:00", total: 50 }),  // quinta
+      o({ paid_at: "2026-12-03T10:00:00", total: 70, status: "cancelado" }),
+      o({ paid_at: "2026-11-29T09:00:00", total: 999 }), // semana passada
+    ], now);
+    expect(w.days).toEqual([100, 0, 0, 50, 0, 0, 0]);
+    expect(w.count).toBe(2); expect(w.total).toBe(150); expect(w.todayIdx).toBe(3);
+  });
+});

@@ -20,7 +20,7 @@ function BoxCard({ c, kind, cart, onBump, onZoom }: { c: Collection; kind: "box3
   const shown = kind === "box3" ? stones : [...stones, ...stones];
   return (
     <article className="card overflow-hidden">
-      <div className="grid aspect-[16/10] place-items-center bg-gold-50">
+      <div className={`grid place-items-center bg-gold-50 ${photo ? "aspect-[4/3]" : "aspect-[16/10]"}`}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <button type="button" className="h-full w-full" onClick={() => onZoom({ src: photo, alt: c.name })}><img src={photo} alt={`${c.name} — caixa de ${kind === "box3" ? 3 : 6}`} loading="lazy" className="h-full w-full object-cover" /></button>

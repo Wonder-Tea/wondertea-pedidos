@@ -83,4 +83,11 @@ export const COLLECTION_BY_ID = new Map(COLLECTIONS.map((c) => [c.id, c]));
 export const flavorPhoto = (flavorId: string) => `/fotos/${flavorId}.jpg`;
 
 /** Fotos das caixas (opcional). Chave: "box3-<coleção>" ou "box6-<coleção>" → caminho em public/fotos/. Sem foto, o site monta a imagem com as pedrinhas. */
-export const BOX_PHOTOS: Record<string, string> = {};
+export const BOX_PHOTOS: Record<string, string> = {
+  "box6-blossom": "/fotos/caixa6-blossom.jpg",
+  "box6-wishes": "/fotos/caixa6-wishes.jpg",
+  "box6-flakes": "/fotos/caixa6-flakes.jpg",
+  "box6-garden": "/fotos/caixa6-garden.jpg",
+  "box6-sea": "/fotos/caixa6-sea.jpg",
+  // box6-mystic: aguardando foto
+};

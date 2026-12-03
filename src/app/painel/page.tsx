@@ -51,7 +51,7 @@ export default function Painel() {
 function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"ativos" | Status>("ativos");
-  const [view, setView] = useState<"pedidos" | "producao">("pedidos");
+  const [view, setView] = useState<"pedidos" | "producao" | "funil">("pedidos");
   const [open, setOpen] = useState<string>();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sound, setSound] = useState(false);
@@ -112,16 +112,16 @@ function Orders() {
         </div>
       </header>
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        {(["pedidos", "producao"] as const).map((v) => (
-          <button key={v} onClick={() => setView(v)} className={`rounded-xl border py-3 font-semibold ${view === v ? "border-gold-500 bg-gold-50" : "border-gold-100 bg-white"}`}>
-            {v === "pedidos" ? "Pedidos" : `A produzir (${summary.reduce((s, x) => s + x.qty, 0)})`}
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        {(["pedidos", "producao", "funil"] as const).map((v) => (
+          <button key={v} onClick={() => setView(v)} className={`rounded-xl border px-1 py-3 text-sm font-semibold ${view === v ? "border-gold-500 bg-gold-50" : "border-gold-100 bg-white"}`}>
+            {v === "pedidos" ? "Pedidos" : v === "producao" ? `A produzir (${summary.reduce((s, x) => s + x.qty, 0)})` : "Funil"}
           </button>
         ))}
       </div>
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-      {view === "producao" ? (
+      {view === "funil" ? <Funnel /> : view === "producao" ? (
         <section className="card p-4">
           <h2 className="font-serif text-xl font-semibold">O que falta produzir</h2>
           <p className="mb-3 text-sm text-ink/70">Soma dos pedidos <b>pagos</b> e <b>em produção</b>, já abrindo as caixas por sabor.</p>
@@ -196,5 +196,61 @@ function Orders() {
         </>
       )}
     </main>
+  );
+}
+
+const STEPS: { id: string; label: string; hint: string }[] = [
+  { id: "step_1", label: "Abriram o formulário", hint: "visitas (inclui alguns robôs)" },
+  { id: "cart", label: "Montaram o carrinho", hint: "adicionaram ao menos 1 item" },
+  { id: "step_2", label: "Chegaram à revisão", hint: "passo 2" },
+  { id: "step_3", label: "Chegaram aos dados e entrega", hint: "passo 3" },
+  { id: "submitted", label: "Finalizaram o pedido", hint: "pedido criado" },
+];
+const RANGES = [{ id: "today", label: "Hoje" }, { id: "7", label: "7 dias" }, { id: "30", label: "30 dias" }] as const;
+
+function Funnel() {
+  const [range, setRange] = useState<"today" | "7" | "30">("7");
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [err, setErr] = useState<string>();
+
+  useEffect(() => {
+    (async () => {
+      const since = new Date();
+      if (range === "today") since.setHours(0, 0, 0, 0); else { since.setDate(since.getDate() - Number(range)); }
+      const { data, error } = await db().from("funnel_events").select("event").gte("created_at", since.toISOString()).limit(20000);
+      if (error) { setErr("Não foi possível carregar o funil. A migração 0002 foi aplicada?"); return; }
+      setErr(undefined);
+      const c: Record<string, number> = {};
+      (data ?? []).forEach((r: { event: string }) => { c[r.event] = (c[r.event] ?? 0) + 1; });
+      setCounts(c);
+    })();
+  }, [range]);
+
+  const top = counts?.step_1 ?? 0;
+  return (
+    <section className="card p-4">
+      <h2 className="font-serif text-xl font-semibold">Funil do formulário</h2>
+      <p className="mb-3 text-sm text-ink/70">Quantas pessoas chegam em cada etapa. Cada pessoa conta uma vez por visita.</p>
+      <div className="mb-4 flex gap-2">
+        {RANGES.map((r) => <button key={r.id} onClick={() => setRange(r.id)} className={`rounded-full border px-3 py-2 text-sm ${range === r.id ? "border-gold-500 bg-gold-50 font-semibold" : "border-gold-100 bg-white"}`}>{r.label}</button>)}
+      </div>
+      {err && <p role="alert" className="text-sm text-red-800">{err}</p>}
+      {!err && !counts && <p className="text-sm">Carregando…</p>}
+      {counts && (
+        <ul className="space-y-3">
+          {STEPS.map((s, i) => {
+            const n = counts[s.id] ?? 0, prev = i === 0 ? n : counts[STEPS[i - 1].id] ?? 0;
+            const ofTop = top ? Math.round((n / top) * 100) : 0, ofPrev = prev ? Math.round((n / prev) * 100) : 0;
+            return (
+              <li key={s.id}>
+                <div className="flex items-baseline justify-between gap-3"><span className="text-sm"><b>{s.label}</b><span className="block text-xs text-ink/60">{s.hint}</span></span><span className="text-xl font-semibold tabular-nums">{n}</span></div>
+                <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-gold-100"><div className="h-full rounded-full bg-gold-600" style={{ width: `${Math.min(100, ofTop)}%` }} /></div>
+                {i > 0 && <p className="mt-0.5 text-xs text-ink/60">{ofPrev}% da etapa anterior · {ofTop}% do total</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

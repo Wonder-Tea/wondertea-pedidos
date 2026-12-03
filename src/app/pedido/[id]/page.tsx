@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import ClearCart from "@/components/ClearCart";
 import CopyButton from "@/components/CopyButton";
 import { adminClient } from "@/lib/supabase";
 import { buildPix, PIX_ACCOUNT } from "@/lib/pix";
@@ -22,6 +23,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
+      <ClearCart />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="Wonder Tea" className="mx-auto w-40 mix-blend-multiply" />
       <h1 className="mt-4 text-center font-serif text-3xl font-semibold">Pedido #{order.number} recebido 💛</h1>

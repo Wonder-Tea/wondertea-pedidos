@@ -68,3 +68,12 @@ export function boxContents(kind: "box3" | "box6", collectionId: string) {
   const mult = kind === "box3" ? 1 : 2;
   return c.flavors.map((f) => ({ flavor: f, quantity: mult }));
 }
+
+/** Próxima quantidade ao tocar em + (dir=1) ou − (dir=-1). Unitários pulam de 0 para o mínimo (5) e do mínimo para 0. */
+export function nextQty(kind: "units" | "box3" | "box6", cur: number, dir: 1 | -1): number {
+  if (kind === "units") {
+    if (dir > 0) return cur === 0 ? MIN_UNITS_PER_FLAVOR : cur + 1;
+    return cur <= MIN_UNITS_PER_FLAVOR ? 0 : cur - 1;
+  }
+  return Math.max(0, cur + dir);
+}

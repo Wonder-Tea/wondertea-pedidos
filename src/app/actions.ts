@@ -18,6 +18,7 @@ const schema = z.object({
   city: z.string().trim().min(2).max(80),
   uf: z.string().trim().length(2),
   notes: z.string().trim().max(500).optional(),
+  sessionId: z.string().max(80).optional(),
 });
 
 export type SubmitResult = { error: string } | undefined;
@@ -55,5 +56,17 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
     return { error: "Não foi possível registrar os itens do pedido. Tente novamente." };
   }
 
+  if (d.sessionId) await db.from("funnel_events").upsert({ session_id: d.sessionId, event: "submitted" }, { onConflict: "session_id,event", ignoreDuplicates: true });
+
   redirect(`/pedido/${order.id}`);
+}
+
+const EVENTS = ["step_1", "cart", "step_2", "step_3"] as const;
+
+/** Contagem do funil: guarda apenas (visita anônima, etapa). */
+export async function trackEvent(sessionId: string, event: string): Promise<void> {
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(sessionId) || !(EVENTS as readonly string[]).includes(event)) return;
+  try {
+    await adminClient().from("funnel_events").upsert({ session_id: sessionId, event }, { onConflict: "session_id,event", ignoreDuplicates: true });
+  } catch { /* contagem é opcional */ }
 }

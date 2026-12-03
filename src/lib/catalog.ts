@@ -78,3 +78,9 @@ export const COLLECTIONS: Collection[] = [
 export const ALL_FLAVORS: Flavor[] = COLLECTIONS.flatMap((c) => c.flavors);
 export const FLAVOR_BY_ID = new Map(ALL_FLAVORS.map((f) => [f.id, f]));
 export const COLLECTION_BY_ID = new Map(COLLECTIONS.map((c) => [c.id, c]));
+
+/** Foto provisória de cada sabor (recorte da cartela). Para trocar, substitua o arquivo em public/fotos/ mantendo o nome. */
+export const flavorPhoto = (flavorId: string) => `/fotos/${flavorId}.jpg`;
+
+/** Fotos das caixas (opcional). Chave: "box3-<coleção>" ou "box6-<coleção>" → caminho em public/fotos/. Sem foto, o site monta a imagem com as pedrinhas. */
+export const BOX_PHOTOS: Record<string, string> = {};

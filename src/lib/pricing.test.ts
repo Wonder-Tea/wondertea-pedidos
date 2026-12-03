@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteCart, shippingFor, boxContents } from "./pricing";
+import { quoteCart, shippingFor, boxContents, nextQty } from "./pricing";
 import { buildPix } from "./pix";
 
 const empty = { units: {}, box3: {}, box6: {} };
@@ -40,5 +40,18 @@ describe("pix", () => {
     const p = buildPix({ key: "wonder_tea@yahoo.com", name: "Adriana Gurevich", city: "Sao Paulo", amount: 75, txid: "WT123" });
     expect(p).toMatch(/6304[0-9A-F]{4}$/);
     expect(p).toContain("5405" + "75.00");
+  });
+});
+
+describe("nextQty", () => {
+  it("unitários: 0 → 5 → 6 e 6 → 5 → 0", () => {
+    expect(nextQty("units", 0, 1)).toBe(5);
+    expect(nextQty("units", 5, 1)).toBe(6);
+    expect(nextQty("units", 6, -1)).toBe(5);
+    expect(nextQty("units", 5, -1)).toBe(0);
+  });
+  it("caixas: passo de 1, nunca abaixo de 0", () => {
+    expect(nextQty("box3", 0, -1)).toBe(0);
+    expect(nextQty("box6", 2, 1)).toBe(3);
   });
 });

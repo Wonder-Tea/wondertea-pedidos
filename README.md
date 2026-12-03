@@ -14,6 +14,9 @@ npm test
 ```
 
 ## Roadmap
-1. ✅ Formulário + confirmação com PIX
-2. ⏳ Painel (login, lista em tempo real, imprimir A4, marcar produzido, resumo de produção)
+1. ✅ Formulário em 3 passos (escolha → revisão → entrega) + confirmação com PIX
+2. ✅ Painel (login, lista em tempo real, imprimir A4, marcar produzido, resumo de produção, funil)
 3. ⏳ Catálogo editável (esgotado/preços) e avisos de status para a cliente
+
+## Fotos
+As fotos dos sabores ficam em `public/fotos/<id-do-sabor>.jpg` (hoje são recortes provisórios da cartela). Para trocar, substitua o arquivo mantendo o nome. Fotos de caixa: `BOX_PHOTOS` em `src/lib/catalog.ts`.

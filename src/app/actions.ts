@@ -1,0 +1,59 @@
+"use server";
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { quoteCart, shippingFor } from "@/lib/pricing";
+import { adminClient } from "@/lib/supabase";
+
+const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
+
+const schema = z.object({
+  cart: z.object({ units: qtyMap, box3: qtyMap, box6: qtyMap }),
+  name: z.string().trim().min(3, "Informe seu nome completo").max(120),
+  phone: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length >= 10 && s.length <= 13, "WhatsApp inválido"),
+  cep: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length === 8, "CEP inválido"),
+  street: z.string().trim().min(2).max(160),
+  number: z.string().trim().min(1, "Informe o número").max(20),
+  complement: z.string().trim().max(80).optional(),
+  district: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(80),
+  uf: z.string().trim().length(2),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export type SubmitResult = { error: string } | undefined;
+
+export async function submitOrder(input: unknown): Promise<SubmitResult> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const d = parsed.data;
+
+  // Preço sempre recalculado no servidor.
+  const quote = quoteCart(d.cart);
+  if (!quote.ok) return { error: quote.errors[0] };
+
+  const shipping = shippingFor(d.city, d.uf);
+  const total = quote.subtotal + (shipping ?? 0);
+
+  const db = adminClient();
+  const { data: order, error } = await db
+    .from("orders")
+    .insert({
+      customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street,
+      address_number: d.number, complement: d.complement || null, district: d.district,
+      city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
+      subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+    })
+    .select("id")
+    .single();
+  if (error || !order) return { error: "Não foi possível registrar o pedido. Tente novamente." };
+
+  const { error: itemsErr } = await db.from("order_items").insert(
+    quote.lines.map((l) => ({ order_id: order.id, kind: l.kind, ref_id: l.refId, label: l.label, quantity: l.quantity, unit_price: l.unitPrice, total: l.total })),
+  );
+  if (itemsErr) {
+    await db.from("orders").delete().eq("id", order.id);
+    return { error: "Não foi possível registrar os itens do pedido. Tente novamente." };
+  }
+
+  redirect(`/pedido/${order.id}`);
+}

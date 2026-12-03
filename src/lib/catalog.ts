@@ -1,0 +1,80 @@
+// Catálogo da Wonder Tea. Fonte única de preços e composição das caixas.
+// (Mais adiante o painel poderá editar disponibilidade/preços via banco.)
+
+export const PRICES = { unit: 20, box3: 58, box6: 88 } as const; // em reais
+export const MIN_UNITS_PER_FLAVOR = 5;
+export const SHIPPING_SP_CAPITAL = 17;
+
+export type Flavor = {
+  id: string;
+  name: string; // sabor
+  shape: string; // formato da pedrinha
+  hasSugar?: boolean; // contém açúcar (os demais são à base de eritritol)
+};
+
+export type Collection = {
+  id: string;
+  name: string;
+  flavors: [Flavor, Flavor, Flavor];
+};
+
+export const COLLECTIONS: Collection[] = [
+  {
+    id: "blossom",
+    name: "Wonder Blossom",
+    flavors: [
+      { id: "blossom-acerola", shape: "Flor rosa", name: "Chá de acerola, limão + lichia" },
+      { id: "blossom-cereja", shape: "Flor coral", name: "Chá de limão, cereja + flor azul" },
+      { id: "blossom-hibisco", shape: "Rosa escura", name: "Chá de hibisco com rosas" },
+    ],
+  },
+  {
+    id: "wishes",
+    name: "Wonder Wishes",
+    flavors: [
+      { id: "wishes-maca", shape: "Gingerbread", name: "Chá de maçã, canela + gengibre", hasSugar: true },
+      { id: "wishes-maracuja", shape: "Presente", name: "Chá de maracujá, frutas amarelas + spirulina" },
+      { id: "wishes-camomila", shape: "Árvore", name: "Chá de camomila, maracujá + spirulina, erva cidreira" },
+    ],
+  },
+  {
+    id: "flakes",
+    name: "Wonder Flakes",
+    flavors: [
+      { id: "flakes-pessego", shape: "Floco claro", name: "Chá de limão e pêssego" },
+      { id: "flakes-maca", shape: "Floco escuro", name: "Chá de maçã, canela + gengibre", hasSugar: true },
+      { id: "flakes-camomila", shape: "Floco verde", name: "Chá de camomila, maracujá + spirulina, erva cidreira" },
+    ],
+  },
+  {
+    id: "garden",
+    name: "Wonder Garden",
+    flavors: [
+      { id: "garden-maracuja", shape: "Suculenta amarela", name: "Chá de maracujá, frutas amarelas + clorofila" },
+      { id: "garden-hortela", shape: "Suculenta escura", name: "Chá de hortelã + spirulina" },
+      { id: "garden-cidreira", shape: "Suculenta clara", name: "Chá de limão, cidreira + spirulina" },
+    ],
+  },
+  {
+    id: "mystic",
+    name: "Wonder Mystic",
+    flavors: [
+      { id: "mystic-camomila", shape: "Roxo escuro", name: "Chá de camomila, maracujá, spirulina + lichia e flor azul" },
+      { id: "mystic-hamsa", shape: "Hamsa", name: "Chá de limão + acerola, cereja + flor azul" },
+      { id: "mystic-limao", shape: "Roxo claro", name: "Chá de limão, frutas amarelas + spirulina" },
+    ],
+  },
+  {
+    id: "sea",
+    name: "Wonder Sea",
+    flavors: [
+      { id: "sea-estrela", shape: "Estrela-do-mar", name: "Chá de limão e frutas amarelas" },
+      { id: "sea-pessego", shape: "Concha marrom", name: "Chá de pêssego", hasSugar: true },
+      { id: "sea-acerola", shape: "Concha rosa", name: "Chá de limão, acerola + cereja" },
+    ],
+  },
+];
+
+export const ALL_FLAVORS: Flavor[] = COLLECTIONS.flatMap((c) => c.flavors);
+export const FLAVOR_BY_ID = new Map(ALL_FLAVORS.map((f) => [f.id, f]));
+export const COLLECTION_BY_ID = new Map(COLLECTIONS.map((c) => [c.id, c]));

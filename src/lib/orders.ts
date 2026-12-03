@@ -1,0 +1,51 @@
+import { boxContents } from "./pricing";
+import { FLAVOR_BY_ID } from "./catalog";
+
+export type Status = "aguardando_pagamento" | "pago" | "em_producao" | "pronto" | "entregue" | "cancelado";
+export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6"; ref_id: string; label: string; quantity: number; unit_price: number; total: number; produced: boolean };
+export type Order = {
+  id: string; number: number; status: Status; customer_name: string; customer_phone: string;
+  cep: string; street: string; address_number: string; complement: string | null; district: string; city: string; uf: string;
+  notes: string | null; subtotal: number; shipping: number | null; shipping_pending: boolean; total: number;
+  paid_at: string | null; created_at: string; order_items: Item[];
+};
+
+export const STATUS_LABEL: Record<Status, string> = {
+  aguardando_pagamento: "Aguardando pagamento", pago: "Pago", em_producao: "Em produção",
+  pronto: "Pronto", entregue: "Entregue", cancelado: "Cancelado",
+};
+export const NEXT_ACTION: Partial<Record<Status, { to: Status; label: string }>> = {
+  aguardando_pagamento: { to: "pago", label: "Confirmar pagamento" },
+  pago: { to: "em_producao", label: "Iniciar produção" },
+  em_producao: { to: "pronto", label: "Marcar pronto" },
+  pronto: { to: "entregue", label: "Marcar entregue" },
+};
+
+export const brl = (n: number | string) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const fmtDate = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+export const addressLine = (o: Order) => `${o.street}, ${o.address_number}${o.complement ? ` — ${o.complement}` : ""} · ${o.district} · ${o.city}/${o.uf} · CEP ${o.cep}`;
+export const waLink = (phone: string, text: string) => {
+  const p = phone.replace(/\D/g, "");
+  return `https://wa.me/${p.startsWith("55") ? p : "55" + p}?text=${encodeURIComponent(text)}`;
+};
+
+/** Total de pedrinhas por sabor que ainda faltam produzir (itens não produzidos), expandindo as caixas. */
+export function productionSummary(orders: Order[]) {
+  const totals = new Map<string, { name: string; shape: string; qty: number }>();
+  const add = (flavorId: string, qty: number) => {
+    const f = FLAVOR_BY_ID.get(flavorId);
+    if (!f) return;
+    const cur = totals.get(flavorId) ?? { name: f.name, shape: f.shape, qty: 0 };
+    cur.qty += qty;
+    totals.set(flavorId, cur);
+  };
+  for (const o of orders) {
+    if (o.status !== "pago" && o.status !== "em_producao") continue;
+    for (const i of o.order_items) {
+      if (i.produced) continue;
+      if (i.kind === "unit") add(i.ref_id, i.quantity);
+      else for (const c of boxContents(i.kind, i.ref_id)) add(c.flavor.id, c.quantity * i.quantity);
+    }
+  }
+  return [...totals.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => b.qty - a.qty);
+}

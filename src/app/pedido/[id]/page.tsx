@@ -5,7 +5,7 @@ import { adminClient } from "@/lib/supabase";
 import { buildPix, PIX_ACCOUNT } from "@/lib/pix";
 
 export const dynamic = "force-dynamic";
-const brl = (n: number) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl = (n: number) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

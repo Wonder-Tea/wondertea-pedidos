@@ -111,14 +111,17 @@ export default function OrderForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <header className="sticky top-0 z-20 border-b border-gold-100 bg-white/95 px-4 pb-3 pt-3 backdrop-blur">
+      <div aria-hidden className="aurora" />
+      <header className={`glass mx-3 mt-3 text-center ${step === 1 ? "rounded-[30px] px-5 pb-6 pt-7" : "rounded-[24px] px-4 py-3"}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="Wonder Tea — chás artesanais" className="mx-auto mb-2.5 h-9 w-auto mix-blend-multiply" />
-        <Stepper step={step} onGo={go} />
+        <img src="/logo-clean.png" alt="Wonder Tea — chás artesanais" className={`mx-auto h-auto ${step === 1 ? "w-[250px] max-w-[80%]" : "w-[120px]"}`} />
+        {step === 1 && <p className="mt-[18px] font-serif text-[21px] leading-snug text-gold-700">Uma nova experiência de tomar chá.</p>}
       </header>
+      <nav aria-label="Passos do pedido" className="glass sticky z-20 mx-3 mt-3.5 rounded-3xl px-3.5 pb-2.5 pt-3" style={{ top: "max(12px, env(safe-area-inset-top, 0px))" }}>
+        <Stepper step={step} onGo={go} />
+      </nav>
 
-      <main className="px-4 pb-32 pt-5">
-        {step === 1 && <p className="mb-4 text-center font-serif text-xl text-gold-700">Pedrinhas de chá cristalizadas, feitas à mão.</p>}
+      <main className="px-4 pb-32 pt-4">
         {step === 1 && <StepChoose tab={tab} setTab={setTab} cart={cart} onBump={bump} onZoom={setZoom} />}
         {step === 2 && <StepReview quote={quote} onBump={bump} onBack={() => go(1)} />}
         {step === 3 && quote.ok && <StepDelivery f={f} set={set} cepMsg={cepMsg} onCep={lookupCep} lines={quote.lines} subtotal={subtotal} shipping={shipping} onSubmit={submit} />}

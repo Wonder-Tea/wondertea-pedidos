@@ -60,9 +60,10 @@ export default function OrderForm() {
 
   // Funil: uma contagem por visita e etapa.
   const [covered, setCovered] = useState(true);
+  const [arrive, setArrive] = useState(false);
   useEffect(() => {
     setCovered(document.documentElement.dataset.cover === "on");
-    const off = () => setCovered(false);
+    const off = () => { setCovered(false); setArrive(true); setTimeout(() => setArrive(false), 3000); };
     window.addEventListener("wt-cover-done", off);
     return () => window.removeEventListener("wt-cover-done", off);
   }, []);
@@ -117,7 +118,7 @@ export default function OrderForm() {
   const total = subtotal + (shipping ?? 0);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className={`mx-auto max-w-2xl ${arrive ? "arrive" : ""}`}>
       <div aria-hidden className="aurora" />
       <header className={`glass mx-3 mt-3 text-center ${step === 1 ? "rounded-[30px] px-5 pb-6 pt-7" : "rounded-[24px] px-4 py-3"}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -12,6 +12,7 @@ export default function Cover() {
   const [videoOk, setVideoOk] = useState(true);
   const [moving, setMoving] = useState(false);
   const [shown, setShown] = useState(false); // o vídeo já está de fato tocando
+  const [mist, setMist] = useState(false); // névoa dourada e rosa nos instantes finais
   const vid = useRef<HTMLVideoElement>(null);
   const done = useRef(false);
 
@@ -35,7 +36,7 @@ export default function Cover() {
     window.dispatchEvent(new Event("wt-cover-done"));
     setPhase("leaving");
     window.scrollTo({ top: 0 });
-    setTimeout(() => setPhase("gone"), 900);
+    setTimeout(() => setPhase("gone"), 1700);
   }, []);
 
   const begin = () => {
@@ -52,7 +53,7 @@ export default function Cover() {
   return (
     <div
       aria-label="Boas-vindas Wonder Tea"
-      className={`fixed inset-0 z-50 overflow-hidden bg-[#f9f9f9] transition-opacity duration-[900ms] ease-in-out ${phase === "leaving" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-50 overflow-hidden bg-[#f9f9f9] transition-opacity duration-[1600ms] ease-in-out ${phase === "leaving" ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
       <div className="relative mx-auto h-full w-full max-w-[560px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -62,7 +63,7 @@ export default function Cover() {
             ref={vid}
             muted playsInline preload="auto" aria-hidden
             onPlaying={() => setShown(true)}
-            onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration && v.currentTime > v.duration - 1.1) finish(); }}
+            onTimeUpdate={(e) => { const v = e.currentTarget; if (!v.duration) return; if (v.currentTime > v.duration - 1.5) setMist(true); if (v.currentTime > v.duration - 0.25) finish(); }}
             onEnded={finish}
             className={`cover-video absolute inset-0 h-full w-full object-cover ${shown ? "is-playing" : "opacity-0"}`}
           >
@@ -72,6 +73,8 @@ export default function Cover() {
         )}
         {/* Véu dourado e rosa: some assim que o vídeo começa */}
         <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-[52%] via-[#f6c9b8]/55 via-[76%] to-[#f3d9a0]/90 transition-opacity duration-500 ${playing ? "opacity-0" : ""}`} />
+        {/* Névoa com as cores do fundo do formulário: o redemoinho clareia até virar o creme dourado e rosa */}
+        <div aria-hidden className={`cover-mist pointer-events-none absolute inset-0 transition-opacity duration-[1400ms] ease-in-out ${mist ? "opacity-100" : "opacity-0"}`} />
         <div className={`absolute inset-x-6 bottom-[max(3.5rem,env(safe-area-inset-bottom))] transition-opacity duration-500 ${playing ? "pointer-events-none opacity-0" : "cover-in"}`}>
           <button type="button" onClick={begin} className="cover-btn relative w-full overflow-hidden rounded-full bg-gradient-to-b from-gold-500 to-gold-700 py-[19px] text-[19px] font-bold text-white shadow-[0_10px_26px_rgba(140,95,25,.45),inset_0_1px_0_rgba(255,255,255,.4)] active:scale-[.98]">
             Começar meu pedido

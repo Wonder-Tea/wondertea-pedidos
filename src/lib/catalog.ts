@@ -84,6 +84,12 @@ export const flavorPhoto = (flavorId: string) => `/fotos/${flavorId}.jpg`;
 
 /** Fotos das caixas (opcional). Chave: "box3-<coleção>" ou "box6-<coleção>" → caminho em public/fotos/. Sem foto, o site monta a imagem com as pedrinhas. */
 export const BOX_PHOTOS: Record<string, string> = {
+  "box3-blossom": "/fotos/caixa3-blossom.jpg",
+  "box3-wishes": "/fotos/caixa3-wishes.jpg",
+  "box3-flakes": "/fotos/caixa3-flakes.jpg",
+  "box3-garden": "/fotos/caixa3-garden.jpg",
+  "box3-mystic": "/fotos/caixa3-mystic.jpg",
+  "box3-sea": "/fotos/caixa3-sea.jpg",
   "box6-blossom": "/fotos/caixa6-blossom.jpg",
   "box6-wishes": "/fotos/caixa6-wishes.jpg",
   "box6-flakes": "/fotos/caixa6-flakes.jpg",

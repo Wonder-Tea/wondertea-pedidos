@@ -44,7 +44,9 @@ export default function Cover() {
     const v = vid.current;
     if (!moving || !videoOk || !v) { finish(); return; }
     setPhase("playing");
-    v.play().catch(() => finish());
+    v.muted = false; // o toque no botão libera o som (gota d'água e brilho mágico)
+    v.volume = 0.9;
+    v.play().catch(() => { v.muted = true; v.play().catch(() => finish()); }); // sem permissão de som: toca mudo
     setTimeout(() => { if (!v.currentTime) finish(); }, 4500); // conexão muito lenta: segue sem o vídeo
   };
 
@@ -61,7 +63,7 @@ export default function Cover() {
         {moving && videoOk && (
           <video
             ref={vid}
-            muted playsInline preload="auto" aria-hidden
+            muted playsInline preload="auto"
             onPlaying={() => setShown(true)}
             onTimeUpdate={(e) => { const v = e.currentTarget; if (!v.duration) return; if (v.currentTime > v.duration - 1.5) setMist(true); if (v.currentTime > v.duration - 0.25) finish(); }}
             onEnded={finish}

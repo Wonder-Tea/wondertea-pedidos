@@ -1,7 +1,7 @@
 "use client";
 import { trackEvent } from "@/app/actions";
 
-export type FunnelEvent = "step_1" | "cart" | "step_2" | "step_3";
+export type FunnelEvent = "cover" | "start" | "step_1" | "cart" | "step_2" | "step_3";
 const SID_KEY = "wt-sid";
 const sent = new Set<string>();
 

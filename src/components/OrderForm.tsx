@@ -59,7 +59,14 @@ export default function OrderForm() {
   useEffect(() => { if (ready && step > 1 && !valid) { history.replaceState({ wtStep: 1 }, "", location.pathname); setStep(1); } }, [ready, step, valid]);
 
   // Funil: uma contagem por visita e etapa.
-  useEffect(() => { if (ready) track(`step_${step}` as "step_1" | "step_2" | "step_3"); }, [ready, step]);
+  const [covered, setCovered] = useState(true);
+  useEffect(() => {
+    setCovered(document.documentElement.dataset.cover === "on");
+    const off = () => setCovered(false);
+    window.addEventListener("wt-cover-done", off);
+    return () => window.removeEventListener("wt-cover-done", off);
+  }, []);
+  useEffect(() => { if (ready && !covered) track(`step_${step}` as "step_1" | "step_2" | "step_3"); }, [ready, covered, step]);
   useEffect(() => { if (ready && itemCount > 0) track("cart"); }, [ready, itemCount]);
 
   const go = useCallback((n: number) => {

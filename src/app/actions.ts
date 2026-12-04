@@ -61,7 +61,7 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
   redirect(`/pedido/${order.id}`);
 }
 
-const EVENTS = ["step_1", "cart", "step_2", "step_3"] as const;
+const EVENTS = ["cover", "start", "step_1", "cart", "step_2", "step_3"] as const;
 
 /** Contagem do funil: guarda apenas (visita anônima, etapa). */
 export async function trackEvent(sessionId: string, event: string): Promise<void> {

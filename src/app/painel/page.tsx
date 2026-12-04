@@ -207,7 +207,9 @@ function Orders() {
 }
 
 const STEPS: { id: string; label: string; hint: string }[] = [
-  { id: "step_1", label: "Abriram o formulário", hint: "visitas (inclui alguns robôs)" },
+  { id: "cover", label: "Viram a capa", hint: "visitas (inclui alguns robôs)" },
+  { id: "start", label: "Tocaram em Começar meu pedido", hint: "saíram da capa" },
+  { id: "step_1", label: "Chegaram à escolha dos chás", hint: "passo 1" },
   { id: "cart", label: "Montaram o carrinho", hint: "adicionaram ao menos 1 item" },
   { id: "step_2", label: "Chegaram à revisão", hint: "passo 2" },
   { id: "step_3", label: "Chegaram aos dados e entrega", hint: "passo 3" },
@@ -233,7 +235,7 @@ function Funnel() {
     })();
   }, [range]);
 
-  const top = counts?.step_1 ?? 0;
+  const top = counts?.cover || counts?.step_1 || 0;
   return (
     <section className="card p-4">
       <h2 className="font-serif text-xl font-semibold">Funil do formulário</h2>

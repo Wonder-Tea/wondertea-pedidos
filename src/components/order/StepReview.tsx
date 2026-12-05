@@ -1,16 +1,16 @@
 "use client";
-import { COLLECTION_BY_ID, FLAVOR_BY_ID, SHIPPING_SP_CAPITAL, flavorPhoto } from "@/lib/catalog";
+import { COLLECTION_BY_ID, SHIPPING_SP_CAPITAL, TRIO_BY_ID, flavorPhoto, trioShort } from "@/lib/catalog";
 import type { OrderLine, Quote } from "@/lib/pricing";
 import { QtyControl, Thumb, brl } from "./ui";
 import type { Kind } from "./StepChoose";
 
 export function describeLine(l: OrderLine) {
   if (l.kind === "unit") {
-    const f = FLAVOR_BY_ID.get(l.refId)!;
-    return { title: f.shape, sub: `Unitário · ${f.name.replace(/^Chá de /, "")}`, photo: flavorPhoto(f.id) };
+    const t = TRIO_BY_ID.get(l.refId)!;
+    return { title: `Trio ${trioShort(t)}`, sub: "Unitário · 3 embalagens individuais", photo: t.photo, wide: true };
   }
   const c = COLLECTION_BY_ID.get(l.refId)!;
-  return { title: c.name, sub: l.kind === "box3" ? "Caixa de 3" : "Caixa de 6", photo: flavorPhoto(c.flavors[0].id) };
+  return { title: c.name, sub: l.kind === "box3" ? "Caixa de 3" : "Caixa de 6", photo: flavorPhoto(c.flavors[0].id), wide: false };
 }
 
 export default function StepReview({ quote, onBump, onBack }: { quote: Quote; onBump: (k: Kind, id: string, d: 1 | -1) => void; onBack: () => void }) {
@@ -23,11 +23,14 @@ export default function StepReview({ quote, onBump, onBack }: { quote: Quote; on
         <>
           {quote.lines.map((l) => {
             const d = describeLine(l);
-            const kind: Kind = l.kind === "unit" ? "units" : l.kind;
+            const kind: Kind = l.kind === "unit" ? "trios" : l.kind;
             return (
               <div key={`${l.kind}-${l.refId}`} className="card flex items-center justify-between gap-3 p-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Thumb src={d.photo} size={44} />
+                  {d.wide
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={d.photo} alt="" loading="lazy" className="h-11 w-[84px] shrink-0 object-contain" />
+                    : <Thumb src={d.photo} size={44} />}
                   <div className="min-w-0 text-sm"><b className="block">{d.title}</b><span className="block text-xs text-ink/70">{d.sub} · {brl(l.unitPrice)}</span><span className="font-semibold tabular-nums">{brl(l.total)}</span></div>
                 </div>
                 <QtyControl value={l.quantity} onMinus={() => onBump(kind, l.refId, -1)} onPlus={() => onBump(kind, l.refId, 1)} />

@@ -1,11 +1,11 @@
 "use client";
-import { BOX_PHOTOS, COLLECTIONS, MIN_UNITS_PER_FLAVOR, PRICES, flavorPhoto, type Collection } from "@/lib/catalog";
+import { BOX_PHOTOS, COLLECTIONS, PRICES, TRIOS, flavorPhoto, trioShort, type Collection } from "@/lib/catalog";
 import { boxContents } from "@/lib/pricing";
 import { QtyControl, Thumb, brl } from "./ui";
 
-export type Kind = "units" | "box3" | "box6";
+export type Kind = "trios" | "box3" | "box6";
 export type Tab = "box3" | "box6" | "unit";
-export type Cart = { units: Record<string, number>; box3: Record<string, number>; box6: Record<string, number> };
+export type Cart = { trios: Record<string, number>; box3: Record<string, number>; box6: Record<string, number> };
 export type Zoom = { src: string; alt: string } | null;
 
 const TABS: { id: Tab; label: string; price: number; suffix: string }[] = [
@@ -68,25 +68,28 @@ export default function StepChoose({ tab, setTab, cart, onBump, onZoom }: { tab:
 
       {tab === "unit" ? (
         <>
-          <p className="rounded-xl bg-gold-50 p-3 text-sm">Nos unitários, o pedido mínimo é de <b>{MIN_UNITS_PER_FLAVOR} unidades do mesmo sabor</b>.</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            {COLLECTIONS.flatMap((c) => c.flavors.map((f) => {
-              const q = cart.units[f.id] ?? 0;
+          <p className="rounded-xl bg-gold-50 p-3 text-sm">Cada sabor vem em um <b>trio</b>: 3 pedrinhas de formatos diferentes, <b>cada uma em sua embalagem individual</b>.</p>
+          <div className="space-y-3">
+            {TRIOS.map((t) => {
+              const q = cart.trios[t.id] ?? 0;
               return (
-                <article key={f.id} className="card grid content-start justify-items-center gap-1 p-3 text-center">
-                  <button type="button" aria-label={`Ampliar ${f.shape}`} onClick={() => onZoom({ src: flavorPhoto(f.id), alt: f.shape })} className="grid aspect-square w-full place-items-center rounded-xl bg-gold-50">
+                <article key={t.id} className="card overflow-hidden">
+                  <button type="button" aria-label={`Ampliar ${trioShort(t)}`} onClick={() => onZoom({ src: t.photo, alt: trioShort(t) })} className="grid aspect-[5/2] w-full place-items-center bg-white p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={flavorPhoto(f.id)} alt={f.shape} loading="lazy" className="aspect-square w-[78%] rounded-full object-cover shadow" />
+                    <img src={t.photo} alt={`Trio: ${t.shapes.join(", ")}`} loading="lazy" className="max-h-full max-w-full object-contain" />
                   </button>
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-gold-700">{c.name.replace("Wonder ", "")}</span>
-                  <b className="text-sm">{f.shape}</b>
-                  <span className="line-clamp-2 min-h-[2.4em] text-xs text-ink/70">{f.name.replace(/^Chá de /, "")}{f.hasSugar ? " · contém açúcar" : ""}</span>
-                  <span className="font-semibold tabular-nums">{brl(PRICES.unit)}</span>
-                  {q > 0 ? <QtyControl value={q} onMinus={() => onBump("units", f.id, -1)} onPlus={() => onBump("units", f.id, 1)} />
-                    : <button type="button" className="w-full rounded-full border-[1.5px] border-gold-600 py-2 text-[13.5px] font-semibold text-gold-700 active:bg-gold-50" onClick={() => onBump("units", f.id, 1)}>Adicionar {MIN_UNITS_PER_FLAVOR}</button>}
+                  <div className="px-4 pb-4">
+                    <h3 className="font-serif text-xl font-bold text-gold-700">{trioShort(t).charAt(0).toUpperCase() + trioShort(t).slice(1)}</h3>
+                    <p className="text-sm">{t.shapes.join(", ")}{t.hasSugar && <span className="text-xs text-ink/60"> · contém açúcar</span>}</p>
+                    <span className="my-2 inline-flex items-center gap-1.5 rounded-full border border-gold-100 bg-gold-50 px-2.5 py-1 text-xs font-semibold text-gold-700">✓ 3 pedrinhas · embalagens individuais</span>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span><b className="text-lg tabular-nums">{brl(PRICES.trio)}</b><small className="block text-xs text-ink/60">3 × {brl(PRICES.unit)}</small></span>
+                      <QtyControl value={q} onMinus={() => onBump("trios", t.id, -1)} onPlus={() => onBump("trios", t.id, 1)} />
+                    </div>
+                  </div>
                 </article>
               );
-            }))}
+            })}
           </div>
         </>
       ) : (

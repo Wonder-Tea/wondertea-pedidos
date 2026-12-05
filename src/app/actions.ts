@@ -7,7 +7,7 @@ import { adminClient } from "@/lib/supabase";
 const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
 
 const schema = z.object({
-  cart: z.object({ units: qtyMap, box3: qtyMap, box6: qtyMap }),
+  cart: z.object({ trios: qtyMap, box3: qtyMap, box6: qtyMap }),
   name: z.string().trim().min(3, "Informe seu nome completo").max(120),
   phone: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length >= 10 && s.length <= 13, "WhatsApp inválido"),
   cep: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length === 8, "CEP inválido"),

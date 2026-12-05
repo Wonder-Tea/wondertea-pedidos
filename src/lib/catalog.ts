@@ -1,8 +1,7 @@
 // Catálogo da Wonder Tea. Fonte única de preços e composição das caixas.
 // (Mais adiante o painel poderá editar disponibilidade/preços via banco.)
 
-export const PRICES = { unit: 20, box3: 58, box6: 88 } as const; // em reais
-export const MIN_UNITS_PER_FLAVOR = 5;
+export const PRICES = { unit: 22, trio: 66, box3: 58, box6: 88 } as const; // em reais (unit = cada pedrinha; trio = 3 pedrinhas)
 export const SHIPPING_SP_CAPITAL = 17;
 
 export type Flavor = {
@@ -97,3 +96,17 @@ export const BOX_PHOTOS: Record<string, string> = {
   "box6-sea": "/fotos/caixa6-sea.jpg",
   "box6-mystic": "/fotos/caixa6-mystic.jpg",
 };
+
+/** Unitários: cada sabor é vendido como um trio (3 pedrinhas de formatos fixos, cada uma em embalagem individual).
+ *  ATENÇÃO: sabores e formatos abaixo são provisórios até a confirmação da equipe — edite só esta lista. */
+export type Trio = { id: string; name: string; shapes: [string, string, string]; hasSugar?: boolean; photo: string };
+export const TRIOS: Trio[] = [
+  { id: "trio-blossom", name: "Chá de hibisco com rosas", shapes: ["Rosa", "Dália", "Peônia"], photo: "/fotos/trio-blossom.jpg" },
+  { id: "trio-natal", name: "Chá de maçã, canela + gengibre", shapes: ["Gingerbread", "Árvore", "Presente"], hasSugar: true, photo: "/fotos/trio-natal.jpg" },
+  { id: "trio-flocos", name: "Chá de camomila, maracujá + spirulina, erva cidreira", shapes: ["Floco com folhas", "Floco clássico", "Floco com flor"], photo: "/fotos/trio-flocos.jpg" },
+  { id: "trio-jardim", name: "Chá de hortelã + spirulina", shapes: ["Cacho", "Peônia", "Suculenta"], photo: "/fotos/trio-jardim.jpg" },
+  { id: "trio-mystic", name: "Chá de limão + acerola, cereja + flor azul", shapes: ["Disco", "Hamsa", "Disco"], photo: "/fotos/trio-mystic.jpg" },
+  { id: "trio-mar", name: "Chá de pêssego", shapes: ["Concha", "Estrela-do-mar", "Búzio"], photo: "/fotos/trio-mar.jpg" },
+];
+export const TRIO_BY_ID = new Map(TRIOS.map((t) => [t.id, t]));
+export const trioShort = (t: Trio) => t.name.replace(/^Chá de /, "");

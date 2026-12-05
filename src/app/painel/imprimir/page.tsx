@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { browserClient } from "@/lib/supabase-browser";
 import { boxContents } from "@/lib/pricing";
-import { STATUS_LABEL, addressLine, brl, fmtDate, type Order } from "@/lib/orders";
+import { STATUS_LABEL, addressLine, brl, fmtDate, itemDetail, type Order } from "@/lib/orders";
 
 function Sheets() {
   const ids = (useSearchParams().get("ids") ?? "").split(",").filter((s) => /^[0-9a-f-]{36}$/i.test(s));
@@ -43,7 +43,7 @@ function Sheets() {
               {o.order_items.map((i) => (
                 <tr key={i.id} className="border-b border-neutral-300 align-top">
                   <td className="py-2"><span className="inline-block h-5 w-5 border-2 border-black" /></td>
-                  <td className="py-2"><b>{i.label}</b>{i.kind !== "unit" && <div className="text-xs">{boxContents(i.kind, i.ref_id).map((c) => `${c.quantity}× ${c.flavor.shape} (${c.flavor.name})`).join(" · ")}</div>}</td>
+                  <td className="py-2"><b>{i.label}</b>{i.kind === "unit" ? (itemDetail(i) && <div className="text-xs">{itemDetail(i)}</div>) : <div className="text-xs">{boxContents(i.kind, i.ref_id).map((c) => `${c.quantity}× ${c.flavor.shape} (${c.flavor.name})`).join(" · ")}</div>}</td>
                   <td className="py-2 text-right text-base font-bold">{i.quantity}</td><td className="py-2 text-right">{brl(i.total)}</td>
                 </tr>
               ))}

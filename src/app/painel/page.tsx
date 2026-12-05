@@ -1,8 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
-import { boxContents } from "@/lib/pricing";
-import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
 import Welcome, { type Quick } from "@/components/Welcome";
 
 type Filter = "ativos" | Status | "frete";
@@ -180,7 +179,7 @@ function Orders() {
                             <label className="flex items-start gap-3">
                               <input type="checkbox" className="mt-0.5 h-5 w-5" checked={i.produced} onChange={(e) => toggleItem(i.id, e.target.checked)} />
                               <span className={i.produced ? "text-ink/50 line-through" : ""}><b>{i.quantity}×</b> {i.label}
-                                {i.kind !== "unit" && <span className="block text-xs">{boxContents(i.kind, i.ref_id).map((c) => `${c.quantity * i.quantity}× ${c.flavor.shape}`).join(" · ")}</span>}</span>
+                                {itemDetail(i, i.quantity) && <span className="block text-xs">{itemDetail(i, i.quantity)}</span>}</span>
                             </label>
                           </li>
                         ))}

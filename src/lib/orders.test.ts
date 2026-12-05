@@ -16,6 +16,11 @@ describe("productionSummary", () => {
     expect(estrela.coll).toBe("Wonder Sea");
     expect(s.reduce((a, b) => a + b.qty, 0)).toBe(6 + 5);
   });
+  it("cada trio gera 1 pedrinha de cada formato por trio", () => {
+    const s = productionSummary([o({ status: "pago", order_items: [item("unit", "trio-natal", 2)] })]);
+    expect(s.map((x) => [x.shape, x.qty])).toEqual([["Árvore", 2], ["Gingerbread", 2], ["Presente", 2]]);
+    expect(s.every((x) => x.coll === "Unitários (trio)")).toBe(true);
+  });
 });
 
 describe("attentionCounts", () => {

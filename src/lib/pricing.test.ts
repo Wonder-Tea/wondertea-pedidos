@@ -2,16 +2,20 @@ import { describe, expect, it } from "vitest";
 import { quoteCart, shippingFor, boxContents, nextQty } from "./pricing";
 import { buildPix } from "./pix";
 
-const empty = { units: {}, box3: {}, box6: {} };
+const empty = { trios: {}, box3: {}, box6: {} };
 
 describe("quoteCart", () => {
-  it("calcula unitários, caixas de 3 e de 6", () => {
-    const q = quoteCart({ units: { "sea-estrela": 5 }, box3: { blossom: 1 }, box6: { garden: 2 } });
-    expect(q.ok && q.subtotal).toBe(5 * 20 + 58 + 2 * 88);
+  it("calcula trios (R$ 66), caixas de 3 e de 6", () => {
+    const q = quoteCart({ trios: { "trio-mar": 2 }, box3: { blossom: 1 }, box6: { garden: 2 } });
+    expect(q.ok && q.subtotal).toBe(2 * 66 + 58 + 2 * 88);
   });
-  it("exige mínimo de 5 do mesmo sabor", () => {
-    const q = quoteCart({ ...empty, units: { "sea-estrela": 4 } });
-    expect(q.ok).toBe(false);
+  it("um trio custa 3 pedrinhas de R$ 22 e não há mínimo além de 1 trio", () => {
+    const q = quoteCart({ ...empty, trios: { "trio-natal": 1 } });
+    expect(q.ok && q.subtotal).toBe(66);
+    expect(q.ok && q.lines[0].label).toContain("embalagens individuais");
+  });
+  it("rejeita trio inexistente", () => {
+    expect(quoteCart({ ...empty, trios: { "sea-estrela": 5 } }).ok).toBe(false);
   });
   it("rejeita ids inválidos e carrinho vazio", () => {
     expect(quoteCart({ ...empty, box3: { nope: 1 } }).ok).toBe(false);
@@ -44,14 +48,10 @@ describe("pix", () => {
 });
 
 describe("nextQty", () => {
-  it("unitários: 0 → 5 → 6 e 6 → 5 → 0", () => {
-    expect(nextQty("units", 0, 1)).toBe(5);
-    expect(nextQty("units", 5, 1)).toBe(6);
-    expect(nextQty("units", 6, -1)).toBe(5);
-    expect(nextQty("units", 5, -1)).toBe(0);
-  });
-  it("caixas: passo de 1, nunca abaixo de 0", () => {
-    expect(nextQty("box3", 0, -1)).toBe(0);
+  it("passo de 1, nunca abaixo de 0", () => {
+    expect(nextQty("trios", 0, 1)).toBe(1);
+    expect(nextQty("trios", 1, -1)).toBe(0);
+    expect(nextQty("trios", 0, -1)).toBe(0);
     expect(nextQty("box6", 2, 1)).toBe(3);
   });
 });

@@ -1,9 +1,9 @@
 import {
-  COLLECTION_BY_ID, FLAVOR_BY_ID, MIN_UNITS_PER_FLAVOR, PRICES, SHIPPING_SP_CAPITAL,
+  COLLECTION_BY_ID, PRICES, SHIPPING_SP_CAPITAL, TRIO_BY_ID, trioShort,
 } from "./catalog";
 
 export type CartInput = {
-  units: Record<string, number>; // flavorId -> quantidade
+  trios: Record<string, number>; // trioId -> quantidade de trios (3 pedrinhas cada)
   box3: Record<string, number>; // collectionId -> quantidade de caixas
   box6: Record<string, number>;
 };
@@ -28,15 +28,12 @@ export function quoteCart(cart: CartInput): Quote {
   const errors: string[] = [];
   const lines: OrderLine[] = [];
 
-  for (const [id, qty] of Object.entries(cart.units)) {
+  for (const [id, qty] of Object.entries(cart.trios)) {
     if (!qty) continue;
-    const f = FLAVOR_BY_ID.get(id);
-    if (!f || !isQty(qty)) { errors.push(`Item inválido: ${id}`); continue; }
-    if (qty < MIN_UNITS_PER_FLAVOR) {
-      errors.push(`${f.name} (${f.shape}): o pedido mínimo é de ${MIN_UNITS_PER_FLAVOR} unidades do mesmo sabor.`);
-      continue;
-    }
-    lines.push({ kind: "unit", refId: id, label: `${f.name} — ${f.shape}`, quantity: qty, unitPrice: PRICES.unit, total: qty * PRICES.unit });
+    const t = TRIO_BY_ID.get(id);
+    if (!t || !isQty(qty)) { errors.push(`Item inválido: ${id}`); continue; }
+    // Gravado como kind "unit" (sem mudar o banco); ref_id = id do trio, quantidade = nº de trios.
+    lines.push({ kind: "unit", refId: id, label: `Trio ${trioShort(t)} · 3 pedrinhas em embalagens individuais`, quantity: qty, unitPrice: PRICES.trio, total: qty * PRICES.trio });
   }
 
   for (const kind of ["box3", "box6"] as const) {
@@ -69,11 +66,12 @@ export function boxContents(kind: "box3" | "box6", collectionId: string) {
   return c.flavors.map((f) => ({ flavor: f, quantity: mult }));
 }
 
-/** Próxima quantidade ao tocar em + (dir=1) ou − (dir=-1). Unitários pulam de 0 para o mínimo (5) e do mínimo para 0. */
-export function nextQty(kind: "units" | "box3" | "box6", cur: number, dir: 1 | -1): number {
-  if (kind === "units") {
-    if (dir > 0) return cur === 0 ? MIN_UNITS_PER_FLAVOR : cur + 1;
-    return cur <= MIN_UNITS_PER_FLAVOR ? 0 : cur - 1;
-  }
+/** Próxima quantidade ao tocar em + (dir=1) ou − (dir=-1): passo de 1, nunca abaixo de 0. */
+export function nextQty(_kind: "trios" | "box3" | "box6", cur: number, dir: 1 | -1): number {
   return Math.max(0, cur + dir);
+}
+
+/** Formatos das 3 pedrinhas de um trio (vazio para pedidos antigos de pedrinhas soltas). */
+export function trioShapes(refId: string): string[] {
+  return TRIO_BY_ID.get(refId)?.shapes ?? [];
 }

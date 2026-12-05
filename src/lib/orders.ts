@@ -1,5 +1,5 @@
-import { boxContents } from "./pricing";
-import { COLLECTIONS, FLAVOR_BY_ID } from "./catalog";
+import { boxContents, trioShapes } from "./pricing";
+import { COLLECTIONS, FLAVOR_BY_ID, TRIO_BY_ID } from "./catalog";
 
 export type Status = "aguardando_pagamento" | "pago" | "em_producao" | "pronto" | "entregue" | "cancelado";
 export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6"; ref_id: string; label: string; quantity: number; unit_price: number; total: number; produced: boolean };
@@ -29,6 +29,12 @@ export const waLink = (phone: string, text: string) => {
   return `https://wa.me/${p.startsWith("55") ? p : "55" + p}?text=${encodeURIComponent(text)}`;
 };
 
+/** Composição de um item (caixa ou trio) em texto. `times` multiplica pela quantidade do item. */
+export function itemDetail(i: Item, times = 1): string {
+  if (i.kind === "unit") return trioShapes(i.ref_id).map((s) => `${times}× ${s}`).join(" · ");
+  return boxContents(i.kind, i.ref_id).map((c) => `${c.quantity * times}× ${c.flavor.shape}`).join(" · ");
+}
+
 /** Total de pedrinhas por sabor que ainda faltam produzir (itens não produzidos), expandindo as caixas. */
 export function productionSummary(orders: Order[]) {
   const totals = new Map<string, { name: string; shape: string; qty: number; coll: string }>();
@@ -44,7 +50,15 @@ export function productionSummary(orders: Order[]) {
     if (o.status !== "pago" && o.status !== "em_producao") continue;
     for (const i of o.order_items) {
       if (i.produced) continue;
-      if (i.kind === "unit") add(i.ref_id, i.quantity);
+      if (i.kind === "unit" && TRIO_BY_ID.has(i.ref_id)) {
+        const t = TRIO_BY_ID.get(i.ref_id)!;
+        t.shapes.forEach((shape, n) => {
+          const key = `${t.id}:${n}`;
+          const cur = totals.get(key) ?? { name: t.name, shape, qty: 0, coll: "Unitários (trio)" };
+          cur.qty += i.quantity;
+          totals.set(key, cur);
+        });
+      } else if (i.kind === "unit") add(i.ref_id, i.quantity);
       else for (const c of boxContents(i.kind, i.ref_id)) add(c.flavor.id, c.quantity * i.quantity);
     }
   }

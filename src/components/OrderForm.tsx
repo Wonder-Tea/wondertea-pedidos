@@ -9,8 +9,8 @@ import StepReview from "./order/StepReview";
 import StepDelivery, { type Fields } from "./order/StepDelivery";
 import { brl } from "./order/ui";
 
-const CART_KEY = "wt-cart-v1", FORM_KEY = "wt-form-v1";
-const EMPTY_CART: Cart = { units: {}, box3: {}, box6: {} };
+const CART_KEY = "wt-cart-v2", FORM_KEY = "wt-form-v1";
+const EMPTY_CART: Cart = { trios: {}, box3: {}, box6: {} };
 const EMPTY_FORM: Fields = { name: "", phone: "", cep: "", street: "", number: "", complement: "", district: "", city: "", uf: "", notes: "" };
 const read = <T,>(store: Storage, key: string): T | null => { try { const v = store.getItem(key); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
 const write = (store: Storage, key: string, v: unknown) => { try { store.setItem(key, JSON.stringify(v)); } catch { /* ignora */ } };
@@ -29,7 +29,7 @@ export default function OrderForm() {
   const quote = useMemo(() => quoteCart(cart), [cart]);
   const valid = quote.ok;
   const subtotal = quote.ok ? quote.subtotal : 0;
-  const itemCount = [cart.units, cart.box3, cart.box6].flatMap((m) => Object.values(m)).reduce((a, b) => a + b, 0);
+  const itemCount = [cart.trios, cart.box3, cart.box6].flatMap((m) => Object.values(m)).reduce((a, b) => a + b, 0);
   const shipping = f.city && f.uf ? shippingFor(f.city, f.uf) : undefined;
 
   // Recupera carrinho/dados e abre no passo indicado pelo endereço (#passo-N), se o carrinho permitir.

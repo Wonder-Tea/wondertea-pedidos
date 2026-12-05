@@ -5,7 +5,8 @@ export const metadata: Metadata = {
   title: "Wonder Tea · Faça seu pedido",
   description: "Chás artesanais cristalizados em formatos encantadores. Peça pelo site.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#c08a2e" };
+// viewportFit "cover": o fundo dourado/rosa estende-se sob a barra de status do iPhone (o conteúdo respeita a área segura).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f5e2c0" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

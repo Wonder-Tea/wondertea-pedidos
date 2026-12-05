@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-body { background: #fbf8f1; color: #3b2f20; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { background: #f7f1e4; padding-top: env(safe-area-inset-top, 0px); color: #3b2f20; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .font-serif { font-family: "Cormorant Garamond", Georgia, serif; }
 .card { @apply rounded-2xl border border-gold-100 bg-white shadow-sm; }
 .btn-gold { @apply rounded-full bg-gradient-to-b from-gold-500 to-gold-700 px-6 py-3 font-semibold text-white shadow active:scale-[.98] disabled:opacity-50; }

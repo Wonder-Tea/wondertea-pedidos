@@ -76,11 +76,11 @@ export default function StepChoose({ tab, setTab, cart, onBump, onZoom }: { tab:
                 <article key={t.id} className="card overflow-hidden">
                   <button type="button" aria-label={`Ampliar ${trioShort(t)}`} onClick={() => onZoom({ src: t.photo, alt: trioShort(t) })} className="grid aspect-[5/2] w-full place-items-center bg-white p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={t.photo} alt={`Trio: ${t.shapes.join(", ")}`} loading="lazy" className="max-h-full max-w-full object-contain" />
+                    <img src={t.photo} alt={`Trio ${trioShort(t)}`} loading="lazy" className="max-h-full max-w-full object-contain" />
                   </button>
                   <div className="px-4 pb-4">
                     <h3 className="font-serif text-xl font-bold text-gold-700">{trioShort(t).charAt(0).toUpperCase() + trioShort(t).slice(1)}</h3>
-                    <p className="text-sm">{t.shapes.join(", ")}{t.hasSugar && <span className="text-xs text-ink/60"> · contém açúcar</span>}</p>
+                    {t.hasSugar && <p className="text-xs text-ink/60">Contém açúcar</p>}
                     <span className="my-2 inline-flex items-center gap-1.5 rounded-full border border-gold-100 bg-gold-50 px-2.5 py-1 text-xs font-semibold text-gold-700">✓ 3 pedrinhas · embalagens individuais</span>
                     <div className="mt-1 flex items-center justify-between">
                       <span><b className="text-lg tabular-nums">{brl(PRICES.trio)}</b><small className="block text-xs text-ink/60">3 × {brl(PRICES.unit)}</small></span>

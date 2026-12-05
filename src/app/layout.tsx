@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Chás artesanais cristalizados em formatos encantadores. Peça pelo site.",
 };
 // viewportFit "cover": o fundo dourado/rosa estende-se sob a barra de status do iPhone (o conteúdo respeita a área segura).
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f5e2c0" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f6e3c4" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

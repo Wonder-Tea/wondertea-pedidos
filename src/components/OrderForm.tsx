@@ -120,7 +120,7 @@ export default function OrderForm() {
   return (
     <div className={`mx-auto max-w-2xl ${arrive ? "arrive" : ""}`}>
       <div aria-hidden className="aurora" />
-      <header className={`glass mx-3 mt-3 text-center ${step === 1 ? "rounded-[30px] px-5 pb-6 pt-7" : "rounded-[24px] px-4 py-3"}`}>
+      <header className={`mx-3 text-center ${step === 1 ? "px-5 pb-3 pt-9" : "glass mt-3 rounded-[24px] px-4 py-3"}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-clean.png" alt="Wonder Tea — chás artesanais" className={`mx-auto h-auto ${step === 1 ? "w-[250px] max-w-[80%]" : "w-[120px]"}`} />
         {step === 1 && <p className="mt-[18px] font-serif text-[21px] leading-snug text-gold-700">Uma nova experiência de tomar chá.</p>}

@@ -1,5 +1,5 @@
 import { boxContents, trioShapes } from "./pricing";
-import { COLLECTIONS, FLAVOR_BY_ID, TRIO_BY_ID } from "./catalog";
+import { COLLECTIONS, FLAVOR_BY_ID, TRIO_BY_ID, trioShort } from "./catalog";
 
 export type Status = "aguardando_pagamento" | "pago" | "em_producao" | "pronto" | "entregue" | "cancelado";
 export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6"; ref_id: string; label: string; quantity: number; unit_price: number; total: number; produced: boolean };
@@ -33,6 +33,18 @@ export const waLink = (phone: string, text: string) => {
 export function itemDetail(i: Item, times = 1): string {
   if (i.kind === "unit") return trioShapes(i.ref_id).map((s) => `${times}× ${s}`).join(" · ");
   return boxContents(i.kind, i.ref_id).map((c) => `${c.quantity * times}× ${c.flavor.shape}`).join(" · ");
+}
+
+/** Linhas curtas do pedido para a etiqueta (ex.: "1× Caixa de 6 Blossom", "2× Trio hibisco com rosas"). */
+export function orderShortLines(items: Item[]): string[] {
+  return items.map((i) => {
+    if (i.kind === "unit") {
+      const t = TRIO_BY_ID.get(i.ref_id);
+      return `${i.quantity}× Trio ${t ? trioShort(t) : i.label}`;
+    }
+    const c = COLLECTIONS.find((x) => x.id === i.ref_id);
+    return `${i.quantity}× Caixa de ${i.kind === "box3" ? 3 : 6} ${c ? c.name.replace(/^Wonder /, "") : i.label}`;
+  });
 }
 
 /** Total de pedrinhas por sabor que ainda faltam produzir (itens não produzidos), expandindo as caixas. */

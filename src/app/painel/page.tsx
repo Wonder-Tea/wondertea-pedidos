@@ -103,6 +103,8 @@ function Orders() {
   const toggleSel = (id: string) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const printIds = (ids: string[]) => window.open(`/painel/imprimir?ids=${ids.join(",")}`, "_blank");
 
+  const printTags = (ids: string[]) => window.open(`/painel/imprimir-etiqueta?ids=${ids.join(",")}`, "_blank");
+
   return (
     <main className="mx-auto max-w-3xl px-3 pb-24 pt-4">
       <header className="mb-3 flex items-center justify-between gap-2">
@@ -150,7 +152,8 @@ function Orders() {
             <div className="sticky top-2 z-10 mb-3 flex items-center justify-between rounded-xl bg-white p-3 shadow">
               <span className="text-sm">{sel.size} selecionado(s)</span>
               <div className="flex gap-2"><button className="rounded-full border border-gold-100 px-3 py-2 text-sm" onClick={() => setSel(new Set())}>Limpar</button>
-                <button className="btn-gold !px-4 !py-2 text-sm" onClick={() => printIds([...sel])}>Imprimir</button></div>
+                <button className="btn-gold !px-4 !py-2 text-sm" onClick={() => printIds([...sel])}>Imprimir</button>
+                <button className="rounded-full border border-gold-300 px-3 py-2 text-sm" onClick={() => printTags([...sel])}>Etiquetas</button></div>
             </div>
           )}
           {visible.length === 0 && <p className="card p-6 text-center text-sm">Nenhum pedido aqui.</p>}
@@ -191,6 +194,7 @@ function Orders() {
                       <div className="flex flex-wrap gap-2">
                         {next && <button className="btn-gold !py-2" onClick={() => setStatus(o, next.to)}>{next.label}</button>}
                         <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printIds([o.id])}>Imprimir</button>
+                        <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printTags([o.id])}>Etiqueta</button>
                         {!["entregue", "cancelado"].includes(o.status) && <button className="rounded-full border border-red-200 px-4 py-2 text-red-700" onClick={() => confirm(`Cancelar o pedido #${o.number}?`) && setStatus(o, "cancelado")}>Cancelar</button>}
                       </div>
                     </div>

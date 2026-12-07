@@ -47,3 +47,14 @@ describe("weekSummary", () => {
     expect(w.count).toBe(2); expect(w.total).toBe(150); expect(w.todayIdx).toBe(3);
   });
 });
+
+import { orderShortLines } from "./orders";
+describe("orderShortLines", () => {
+  it("resume trios e caixas", () => {
+    const base = { id: "x", order_id: "o", unit_price: 0, total: 0, produced: false, label: "" };
+    expect(orderShortLines([
+      { ...base, kind: "unit", ref_id: "trio-blossom", quantity: 2 },
+      { ...base, kind: "box6", ref_id: "blossom", quantity: 1 },
+    ])).toEqual(["2× Trio hibisco com rosas", "1× Caixa de 6 Blossom"]);
+  });
+});

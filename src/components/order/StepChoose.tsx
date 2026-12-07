@@ -55,7 +55,7 @@ function BoxCard({ c, kind, cart, onBump, onZoom }: { c: Collection; kind: "box3
 export default function StepChoose({ tab, setTab, cart, onBump, onZoom }: { tab: Tab; setTab: (t: Tab) => void; cart: Cart; onBump: (k: Kind, id: string, d: 1 | -1) => void; onZoom: (z: Zoom) => void }) {
   return (
     <section className="space-y-3">
-      <h2 className="font-serif text-2xl font-bold">Escolha seus chás</h2>
+      <h2 className="font-serif text-2xl font-bold">Escolha seus chás <span className="whitespace-nowrap font-sans text-sm font-normal text-ink/70">(prazo de entrega 1 semana)</span></h2>
       <div className="grid grid-cols-3 gap-2" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}

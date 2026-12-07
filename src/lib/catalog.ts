@@ -98,15 +98,18 @@ export const BOX_PHOTOS: Record<string, string> = {
 };
 
 /** Unitários: cada sabor é vendido como um trio (3 pedrinhas de formatos fixos, cada uma em embalagem individual).
- *  ATENÇÃO: sabores e formatos abaixo são provisórios até a confirmação da equipe — edite só esta lista. */
+ *  Sabores confirmados pela equipe; edite só esta lista para mudar. */
 export type Trio = { id: string; name: string; shapes: [string, string, string]; hasSugar?: boolean; photo: string };
 export const TRIOS: Trio[] = [
-  { id: "trio-blossom", name: "Chá de hibisco com rosas", shapes: ["Rosa", "Dália", "Peônia"], photo: "/fotos/trio-blossom.jpg" },
-  { id: "trio-natal", name: "Chá de maçã, canela + gengibre", shapes: ["Gingerbread", "Árvore", "Presente"], hasSugar: true, photo: "/fotos/trio-natal.jpg" },
-  { id: "trio-flocos", name: "Chá de camomila, maracujá + spirulina, erva cidreira", shapes: ["Floco com folhas", "Floco clássico", "Floco com flor"], photo: "/fotos/trio-flocos.jpg" },
-  { id: "trio-jardim", name: "Chá de hortelã + spirulina", shapes: ["Cacho", "Peônia", "Suculenta"], photo: "/fotos/trio-jardim.jpg" },
-  { id: "trio-mystic", name: "Chá de limão + acerola, cereja + flor azul", shapes: ["Disco", "Hamsa", "Disco"], photo: "/fotos/trio-mystic.jpg" },
-  { id: "trio-mar", name: "Chá de pêssego", shapes: ["Concha", "Estrela-do-mar", "Búzio"], photo: "/fotos/trio-mar.jpg" },
+  // Ordem de exibição definida pela equipe (alterna cores).
+  { id: "trio-flocos-claro", name: "Chá de limão e pêssego", shapes: ["Floco com folhas", "Floco clássico", "Floco com flor"], photo: "/fotos/trio-flocos-claro.jpg" },
+  { id: "trio-blossom", name: "Chá de hibisco e rosas", shapes: ["Rosa", "Dália", "Peônia"], photo: "/fotos/trio-blossom.jpg" },
+  { id: "trio-mar", name: "Chá de limão e frutas amarelas", shapes: ["Concha", "Estrela-do-mar", "Búzio"], photo: "/fotos/trio-mar.jpg" },
+  { id: "trio-flocos", name: "Chá de camomila, maracujá, spirulina e cidreira", shapes: ["Floco com folhas", "Floco clássico", "Floco com flor"], photo: "/fotos/trio-flocos.jpg" },
+  { id: "trio-lichia", name: "Chá de acerola, limão e lichia", shapes: ["Rosa", "Dália", "Peônia"], photo: "/fotos/trio-lichia.jpg" },
+  { id: "trio-natal", name: "Chá de maçã, canela e gengibre", shapes: ["Gingerbread", "Árvore", "Presente"], hasSugar: true, photo: "/fotos/trio-natal.jpg" },
+  { id: "trio-jardim", name: "Chá de limão, spirulina e cidreira", shapes: ["Cacho", "Peônia", "Suculenta"], photo: "/fotos/trio-jardim.jpg" },
+  { id: "trio-mystic", name: "Chá de limão, acerola e cereja", shapes: ["Disco", "Hamsa", "Disco"], photo: "/fotos/trio-mystic.jpg" },
 ];
 export const TRIO_BY_ID = new Map(TRIOS.map((t) => [t.id, t]));
 export const trioShort = (t: Trio) => t.name.replace(/^Chá de /, "");

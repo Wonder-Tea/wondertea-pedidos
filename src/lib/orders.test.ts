@@ -55,6 +55,6 @@ describe("orderShortLines", () => {
     expect(orderShortLines([
       { ...base, kind: "unit", ref_id: "trio-blossom", quantity: 2 },
       { ...base, kind: "box6", ref_id: "blossom", quantity: 1 },
-    ])).toEqual(["2× Trio hibisco com rosas", "1× Caixa de 6 Blossom"]);
+    ])).toEqual(["2× Trio hibisco e rosas", "1× Caixa de 6 Blossom"]);
   });
 });

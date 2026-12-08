@@ -31,6 +31,19 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const [err, setErr] = useState<string>();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
 
+  const [cepMsg, setCepMsg] = useState<string>();
+  async function lookupCep(raw: string) {
+    const cep = raw.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    setCepMsg("Buscando endereço…");
+    try {
+      const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+      if (j.erro) { setCepMsg("CEP não encontrado — preencha manualmente."); return; }
+      setF((p) => ({ ...p, street: j.logradouro ?? "", district: j.bairro ?? "", city: j.localidade ?? "", uf: j.uf ?? "" }));
+      setCepMsg(undefined);
+    } catch { setCepMsg("Não consegui buscar o CEP — preencha manualmente."); }
+  }
+
   const bump = (k: Kind, id: string, d: 1 | -1) => setCart((c) => ({ ...c, [k]: { ...c[k], [id]: Math.max(0, (c[k][id] ?? 0) + d) } }));
   const options = addKind === "trios" ? TRIOS.map((t) => ({ id: t.id, label: cap(trioShort(t)) })) : COLLECTIONS.map((c) => ({ id: c.id, label: c.name }));
   const lines = (Object.keys(cart) as Kind[]).flatMap((k) => Object.entries(cart[k]).map(([id, q]) => ({ k, id, q })));
@@ -78,7 +91,8 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           <h3 className="text-sm font-semibold uppercase text-ink/60">Cliente e entrega</h3>
           <input className="input" placeholder="Nome" value={f.name} onChange={set("name")} />
           <input className="input" placeholder="WhatsApp" inputMode="tel" value={f.phone} onChange={set("phone")} />
-          <div className="grid grid-cols-2 gap-2"><input className="input" placeholder="CEP" inputMode="numeric" value={f.cep} onChange={set("cep")} /><input className="input" placeholder="Número" value={f.number} onChange={set("number")} /></div>
+          <div className="grid grid-cols-2 gap-2"><input className="input" placeholder="CEP" inputMode="numeric" autoComplete="postal-code" value={f.cep} onChange={(e) => { set("cep")(e); lookupCep(e.target.value); }} /><input className="input" placeholder="Número" value={f.number} onChange={set("number")} /></div>
+          {cepMsg && <p className="text-sm text-ink/70">{cepMsg}</p>}
           <input className="input" placeholder="Rua" value={f.street} onChange={set("street")} />
           <input className="input" placeholder="Complemento" value={f.complement} onChange={set("complement")} />
           <input className="input" placeholder="Bairro" value={f.district} onChange={set("district")} />

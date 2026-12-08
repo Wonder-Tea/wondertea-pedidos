@@ -59,6 +59,8 @@ function Orders() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sound, setSound] = useState(false);
   const [editing, setEditing] = useState<Order>();
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
   const known = useRef<Set<string> | null>(null);
   const soundRef = useRef(false); soundRef.current = sound;
@@ -120,6 +122,9 @@ function Orders() {
           <button className="rounded-full border border-gold-100 bg-white px-3 py-2" onClick={() => db().auth.signOut()}>Sair</button>
         </div>
       </header>
+
+      <button className="btn-gold mb-3 w-full !py-3" onClick={() => setCreating(true)}>+ Novo pedido (fora do site)</button>
+      {notice && <p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice} <button className="underline" onClick={() => setNotice(undefined)}>ok</button></p>}
 
       <div className="mb-3 grid grid-cols-3 gap-2">
         {(["pedidos", "producao", "funil"] as const).map((v) => (
@@ -210,6 +215,7 @@ function Orders() {
           </ul>
         </>
       )}
+      {creating && <EditOrder onClose={() => setCreating(false)} onSaved={(m) => { setCreating(false); setNotice(m); setView("pedidos"); setFilter("ativos"); load(); }} />}
       {editing && <EditOrder key={editing.id} order={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
     </main>
   );

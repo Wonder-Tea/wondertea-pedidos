@@ -4,8 +4,7 @@ import { quoteCart, shippingFor } from "@/lib/pricing";
 import { adminClient } from "@/lib/supabase";
 
 const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
-const schema = z.object({
-  orderId: z.string().uuid(),
+const fields = z.object({
   cart: z.object({ trios: qtyMap, box3: qtyMap, box6: qtyMap }),
   name: z.string().trim().min(3, "Informe o nome completo").max(120),
   phone: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length >= 10 && s.length <= 13, "WhatsApp inválido"),
@@ -18,6 +17,8 @@ const schema = z.object({
   uf: z.string().trim().length(2, "UF inválida"),
   notes: z.string().trim().max(500).optional(),
 });
+const schema = fields.extend({ orderId: z.string().uuid() });
+const createSchema = fields.extend({ paid: z.boolean().optional() });
 
 export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
 
@@ -58,4 +59,38 @@ export async function editOrder(accessToken: string, input: unknown): Promise<Ed
   }).eq("id", d.orderId);
   if (upErr) return { ok: false, error: "Itens salvos, mas não foi possível atualizar os dados do pedido. Tente de novo." };
   return { ok: true, total, shippingPending: shipping === null };
+}
+
+export type CreateResult = { ok: true; number: number; total: number } | { ok: false; error: string };
+
+/** Cria um pedido feito fora do site (ex.: combinado no WhatsApp). Só equipe logada; preços calculados aqui no servidor. */
+export async function createStaffOrder(accessToken: string, input: unknown): Promise<CreateResult> {
+  const db = adminClient();
+  const { data: auth } = await db.auth.getUser(accessToken);
+  if (!auth?.user) return { ok: false, error: "Sessão expirada. Entre no painel de novo." };
+  const parsed = createSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const d = parsed.data;
+
+  const quote = quoteCart(d.cart);
+  if (!quote.ok) return { ok: false, error: quote.errors[0] === "Seu carrinho está vazio." ? "Adicione ao menos um item ao pedido." : quote.errors[0] };
+  const shipping = shippingFor(d.city, d.uf);
+  const total = quote.subtotal + (shipping ?? 0);
+
+  const { data: order, error } = await db.from("orders").insert({
+    customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
+    complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
+    subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+    ...(d.paid ? { status: "pago", paid_at: new Date().toISOString() } : {}),
+  }).select("id,number").single();
+  if (error || !order) return { ok: false, error: "Não foi possível criar o pedido. Tente novamente." };
+
+  const { error: itemsErr } = await db.from("order_items").insert(
+    quote.lines.map((l) => ({ order_id: order.id, kind: l.kind, ref_id: l.refId, label: l.label, quantity: l.quantity, unit_price: l.unitPrice, total: l.total })),
+  );
+  if (itemsErr) {
+    await db.from("orders").delete().eq("id", order.id);
+    return { ok: false, error: "Não foi possível salvar os itens do pedido. Tente novamente." };
+  }
+  return { ok: true, number: order.number, total };
 }

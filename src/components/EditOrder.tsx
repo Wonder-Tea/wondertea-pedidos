@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
-import { editOrder } from "@/app/painel/actions";
+import { createStaffOrder, editOrder } from "@/app/painel/actions";
 import { COLLECTIONS, PRICES, TRIOS, trioShort } from "@/lib/catalog";
 import { quoteCart, shippingFor } from "@/lib/pricing";
 import { brl, orderToCart, type Order } from "@/lib/orders";
@@ -18,9 +18,13 @@ function lineName(k: Kind, id: string) {
 }
 const unitPrice = (k: Kind) => (k === "trios" ? PRICES.trio : PRICES[k]);
 
-export default function EditOrder({ order, onClose, onSaved }: { order: Order; onClose: () => void; onSaved: () => void }) {
-  const [cart, setCart] = useState<Cart>(() => orderToCart(order.order_items).cart);
-  const [f, setF] = useState({ name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" });
+const EMPTY = { name: "", phone: "", cep: "", street: "", number: "", complement: "", district: "", city: "", uf: "SP", notes: "" };
+
+/** Edita um pedido existente (`order`) ou, sem `order`, cria um pedido novo feito fora do site. */
+export default function EditOrder({ order, onClose, onSaved }: { order?: Order; onClose: () => void; onSaved: (msg?: string) => void }) {
+  const [paid, setPaid] = useState(false);
+  const [cart, setCart] = useState<Cart>(() => (order ? orderToCart(order.order_items).cart : { trios: {}, box3: {}, box6: {} }));
+  const [f, setF] = useState(order ? { name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" } : EMPTY);
   const [addKind, setAddKind] = useState<Kind>("box3");
   const [addId, setAddId] = useState(COLLECTIONS[0].id);
   const [busy, setBusy] = useState(false);
@@ -36,16 +40,18 @@ export default function EditOrder({ order, onClose, onSaved }: { order: Order; o
   async function save() {
     setBusy(true); setErr(undefined);
     const { data } = await browserClient().auth.getSession();
-    const r = await editOrder(data.session?.access_token ?? "", { orderId: order.id, cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes });
+    const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
+    const token = data.session?.access_token ?? "";
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    onSaved();
+    onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`);
   }
 
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-black/40 p-3" role="dialog" aria-modal="true" aria-label={`Editar pedido #${order.number}`}>
+    <div className="fixed inset-0 z-30 overflow-y-auto bg-black/40 p-3" role="dialog" aria-modal="true" aria-label={order ? `Editar pedido #${order.number}` : "Novo pedido"}>
       <div className="mx-auto max-w-lg space-y-4 rounded-2xl bg-white p-4 shadow-xl">
-        <div className="flex items-center justify-between"><h2 className="font-serif text-xl font-bold">Editar pedido #{order.number}</h2><button className="text-sm underline" onClick={onClose}>Fechar</button></div>
+        <div className="flex items-center justify-between"><h2 className="font-serif text-xl font-bold">{order ? `Editar pedido #${order.number}` : "Novo pedido"}</h2><button className="text-sm underline" onClick={onClose}>Fechar</button></div>
 
         <section className="space-y-2">
           <h3 className="text-sm font-semibold uppercase text-ink/60">Itens</h3>
@@ -86,8 +92,9 @@ export default function EditOrder({ order, onClose, onSaved }: { order: Order; o
           <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{brl(preview + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b></div>
         </section>
 
+        {!order && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={paid} onChange={(e) => setPaid(e.target.checked)} />Pagamento já confirmado (entra como Pago)</label>}
         {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
-        <div className="flex gap-2"><button className="btn-gold flex-1" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar alterações"}</button><button className="rounded-full border border-gold-300 px-5 py-3" onClick={onClose}>Cancelar</button></div>
+        <div className="flex gap-2"><button className="btn-gold flex-1" disabled={busy} onClick={save}>{busy ? "Salvando…" : order ? "Salvar alterações" : "Criar pedido"}</button><button className="rounded-full border border-gold-300 px-5 py-3" onClick={onClose}>Cancelar</button></div>
       </div>
     </div>
   );

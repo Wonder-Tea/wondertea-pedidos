@@ -5,10 +5,12 @@ import { orderShortLines, type Order } from "@/lib/orders";
 /* Arte 440×1600 px = 55×200 mm. Áreas de escrita (em px da arte) abaixo de cada rótulo. */
 const W = 440, H = 1600;
 const AREAS = {
-  nome: { top: 1108, h: 108 },
-  endereco: { top: 1256, h: 104 },
-  pedido: { top: 1402, h: 150 },
+  nome: { top: 1156, h: 150 },
+  endereco: { top: 1357, h: 175 },
+  /** Pedido fica na metade de cima, de ponta-cabeça (a etiqueta é dobrada ao meio). Área acima do rótulo "Pedido:". */
+  pedido: { left: 52, right: 400, top: 100, h: 595 },
 };
+const MM = 55 / W; // mm por pixel da arte
 const pct = (n: number, base: number) => `${(n / base) * 100}%`;
 
 /** Texto que reduz a fonte até caber na caixa. */
@@ -37,7 +39,13 @@ function Tag({ o }: { o: Order }) {
       <img src="/etiqueta/arte.png" alt="" className="absolute inset-0 h-full w-full" />
       <div style={box(AREAS.nome)}><Fit max={13} bold>{o.customer_name}</Fit></div>
       <div style={box(AREAS.endereco)}><Fit max={10}>{addr}</Fit></div>
-      <div style={box(AREAS.pedido)}><Fit max={11}>{orderShortLines(o.order_items).map((l, i) => <div key={i}>{l}</div>)}</Fit></div>
+      <div style={{ position: "absolute", left: pct(AREAS.pedido.left, W), width: pct(AREAS.pedido.right - AREAS.pedido.left, W), top: pct(AREAS.pedido.top, H), height: pct(AREAS.pedido.h, H), transform: "rotate(180deg)" }}>
+        <Fit max={12}>
+          {/* reserva o canto onde fica a folhinha da arte (embaixo à esquerda na folha; em cima à direita no texto girado) */}
+          <div style={{ float: "right", width: `${120 * MM}mm`, height: `${160 * MM}mm` }} />
+          {orderShortLines(o.order_items).map((l, i) => <div key={i}>{l}</div>)}
+        </Fit>
+      </div>
     </div>
   );
 }

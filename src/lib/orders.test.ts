@@ -58,3 +58,17 @@ describe("orderShortLines", () => {
     ])).toEqual(["2× Trio hibisco e rosas", "1× Caixa de 6 Blossom"]);
   });
 });
+
+import { orderToCart } from "./orders";
+describe("orderToCart", () => {
+  it("reconstrói o carrinho e acusa itens fora do catálogo", () => {
+    const base = { id: "x", order_id: "o", unit_price: 0, total: 0, produced: false, label: "Antigo" };
+    const r = orderToCart([
+      { ...base, kind: "unit", ref_id: "trio-mar", quantity: 2 },
+      { ...base, kind: "box3", ref_id: "blossom", quantity: 1 },
+      { ...base, kind: "unit", ref_id: "blossom-acerola", quantity: 5 },
+    ]);
+    expect(r.cart).toEqual({ trios: { "trio-mar": 2 }, box3: { blossom: 1 }, box6: {} });
+    expect(r.unknown).toEqual(["Antigo"]);
+  });
+});

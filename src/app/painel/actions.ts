@@ -1,0 +1,61 @@
+"use server";
+import { z } from "zod";
+import { quoteCart, shippingFor } from "@/lib/pricing";
+import { adminClient } from "@/lib/supabase";
+
+const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
+const schema = z.object({
+  orderId: z.string().uuid(),
+  cart: z.object({ trios: qtyMap, box3: qtyMap, box6: qtyMap }),
+  name: z.string().trim().min(3, "Informe o nome completo").max(120),
+  phone: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length >= 10 && s.length <= 13, "WhatsApp inválido"),
+  cep: z.string().transform((s) => s.replace(/\D/g, "")).refine((s) => s.length === 8, "CEP inválido"),
+  street: z.string().trim().min(2, "Informe a rua").max(160),
+  number: z.string().trim().min(1, "Informe o número").max(20),
+  complement: z.string().trim().max(80).optional(),
+  district: z.string().trim().min(2, "Informe o bairro").max(80),
+  city: z.string().trim().min(2, "Informe a cidade").max(80),
+  uf: z.string().trim().length(2, "UF inválida"),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
+
+/** Edita um pedido ainda não pago. Só equipe logada; preços sempre recalculados aqui no servidor. */
+export async function editOrder(accessToken: string, input: unknown): Promise<EditResult> {
+  const db = adminClient();
+  const { data: auth } = await db.auth.getUser(accessToken);
+  if (!auth?.user) return { ok: false, error: "Sessão expirada. Entre no painel de novo." };
+
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  const d = parsed.data;
+
+  const { data: order } = await db.from("orders").select("id,status").eq("id", d.orderId).single();
+  if (!order) return { ok: false, error: "Pedido não encontrado." };
+  if (order.status !== "aguardando_pagamento") return { ok: false, error: "Só é possível editar pedidos que ainda aguardam pagamento." };
+
+  const quote = quoteCart(d.cart);
+  if (!quote.ok) return { ok: false, error: quote.errors[0] };
+  const shipping = shippingFor(d.city, d.uf);
+  const total = quote.subtotal + (shipping ?? 0);
+
+  // Guarda os itens atuais para desfazer se a troca falhar no meio.
+  const { data: old } = await db.from("order_items").select("kind,ref_id,label,quantity,unit_price,total,produced").eq("order_id", d.orderId);
+  const { error: delErr } = await db.from("order_items").delete().eq("order_id", d.orderId);
+  if (delErr) return { ok: false, error: "Não foi possível salvar. Tente novamente." };
+  const { error: insErr } = await db.from("order_items").insert(
+    quote.lines.map((l) => ({ order_id: d.orderId, kind: l.kind, ref_id: l.refId, label: l.label, quantity: l.quantity, unit_price: l.unitPrice, total: l.total })),
+  );
+  if (insErr) {
+    if (old?.length) await db.from("order_items").insert(old.map((o) => ({ ...o, order_id: d.orderId })));
+    return { ok: false, error: "Não foi possível salvar os itens. O pedido foi mantido como estava." };
+  }
+  const { error: upErr } = await db.from("orders").update({
+    customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
+    complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
+    subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+  }).eq("id", d.orderId);
+  if (upErr) return { ok: false, error: "Itens salvos, mas não foi possível atualizar os dados do pedido. Tente de novo." };
+  return { ok: true, total, shippingPending: shipping === null };
+}

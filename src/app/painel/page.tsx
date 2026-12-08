@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
-import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import EditOrder from "@/components/EditOrder";
 import Welcome, { type Quick } from "@/components/Welcome";
 
 type Filter = "ativos" | Status | "frete";
@@ -57,6 +58,7 @@ function Orders() {
   const [open, setOpen] = useState<string>();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sound, setSound] = useState(false);
+  const [editing, setEditing] = useState<Order>();
   const [error, setError] = useState<string>();
   const known = useRef<Set<string> | null>(null);
   const soundRef = useRef(false); soundRef.current = sound;
@@ -192,6 +194,9 @@ function Orders() {
                       {o.notes && <p><b>Obs.:</b> {o.notes}</p>}
                       <p><b>Total:</b> {brl(o.total)}{o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
                       <div className="flex flex-wrap gap-2">
+                        {o.status === "aguardando_pagamento" && (orderToCart(o.order_items).unknown.length
+                          ? <span className="self-center text-xs text-ink/60">Pedido antigo: itens fora do catálogo atual, não editável.</span>
+                          : <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => setEditing(o)}>Editar pedido</button>)}
                         {next && <button className="btn-gold !py-2" onClick={() => setStatus(o, next.to)}>{next.label}</button>}
                         <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printIds([o.id])}>Imprimir</button>
                         <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printTags([o.id])}>Etiqueta</button>
@@ -205,6 +210,7 @@ function Orders() {
           </ul>
         </>
       )}
+      {editing && <EditOrder key={editing.id} order={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
     </main>
   );
 }

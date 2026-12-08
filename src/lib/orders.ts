@@ -35,6 +35,18 @@ export function itemDetail(i: Item, times = 1): string {
   return boxContents(i.kind, i.ref_id).map((c) => `${c.quantity * times}× ${c.flavor.shape}`).join(" · ");
 }
 
+/** Converte os itens gravados de volta em carrinho. `unknown` lista itens que não existem mais no catálogo (pedidos antigos). */
+export function orderToCart(items: Item[]) {
+  const cart = { trios: {} as Record<string, number>, box3: {} as Record<string, number>, box6: {} as Record<string, number> };
+  const unknown: string[] = [];
+  for (const i of items) {
+    if (i.kind === "unit") { if (TRIO_BY_ID.has(i.ref_id)) cart.trios[i.ref_id] = (cart.trios[i.ref_id] ?? 0) + i.quantity; else unknown.push(i.label); }
+    else if (COLLECTIONS.some((c) => c.id === i.ref_id)) cart[i.kind][i.ref_id] = (cart[i.kind][i.ref_id] ?? 0) + i.quantity;
+    else unknown.push(i.label);
+  }
+  return { cart, unknown };
+}
+
 /** Linhas curtas do pedido para a etiqueta (ex.: "1× Caixa de 6 Blossom", "2× Trio hibisco com rosas"). */
 export function orderShortLines(items: Item[]): string[] {
   return items.map((i) => {

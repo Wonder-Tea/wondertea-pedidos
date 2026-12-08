@@ -75,3 +75,12 @@ export function nextQty(_kind: "trios" | "box3" | "box6", cur: number, dir: 1 | 
 export function trioShapes(refId: string): string[] {
   return TRIO_BY_ID.get(refId)?.shapes ?? [];
 }
+
+export type DiscountInput = { type: "percent" | "amount"; value: number };
+
+/** Desconto em reais sobre os produtos (nunca sobre o frete). Limitado ao subtotal, em centavos. */
+export function discountAmount(subtotal: number, d?: DiscountInput): number {
+  if (!d || !Number.isFinite(d.value) || d.value <= 0) return 0;
+  const raw = d.type === "percent" ? (subtotal * Math.min(d.value, 100)) / 100 : d.value;
+  return Math.min(Math.round(raw * 100) / 100, subtotal);
+}

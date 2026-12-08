@@ -197,7 +197,7 @@ function Orders() {
                       <p><b>Entrega:</b> {addressLine(o)}</p>
                       <p><b>Contato:</b> <a className="text-gold-700 underline" href={waLink(o.customer_phone, `Olá, ${o.customer_name.split(" ")[0]}! Aqui é da Wonder Tea sobre o seu pedido #${o.number}.`)} target="_blank" rel="noreferrer">{o.customer_phone}</a></p>
                       {o.notes && <p><b>Obs.:</b> {o.notes}</p>}
-                      <p><b>Total:</b> {brl(o.total)}{o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
+                      <p><b>Total:</b> {brl(o.total)}{Number(o.discount ?? 0) > 0 && ` (desconto de ${brl(Number(o.discount))})`}{o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
                       <div className="flex flex-wrap gap-2">
                         {o.status === "aguardando_pagamento" && (orderToCart(o.order_items).unknown.length
                           ? <span className="self-center text-xs text-ink/60">Pedido antigo: itens fora do catálogo atual, não editável.</span>

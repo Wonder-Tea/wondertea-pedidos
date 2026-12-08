@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
 import { createStaffOrder, editOrder } from "@/app/painel/actions";
 import { COLLECTIONS, PRICES, TRIOS, trioShort } from "@/lib/catalog";
-import { quoteCart, shippingFor } from "@/lib/pricing";
+import { discountAmount, quoteCart, shippingFor } from "@/lib/pricing";
 import { brl, orderToCart, type Order } from "@/lib/orders";
 import { QtyControl } from "@/components/order/ui";
 
@@ -23,6 +23,8 @@ const EMPTY = { name: "", phone: "", cep: "", street: "", number: "", complement
 /** Edita um pedido existente (`order`) ou, sem `order`, cria um pedido novo feito fora do site. */
 export default function EditOrder({ order, onClose, onSaved }: { order?: Order; onClose: () => void; onSaved: (msg?: string) => void }) {
   const [paid, setPaid] = useState(false);
+  const [dType, setDType] = useState<"percent" | "amount">("percent");
+  const [dText, setDText] = useState("");
   const [cart, setCart] = useState<Cart>(() => (order ? orderToCart(order.order_items).cart : { trios: {}, box3: {}, box6: {} }));
   const [f, setF] = useState(order ? { name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" } : EMPTY);
   const [addKind, setAddKind] = useState<Kind>("box3");
@@ -49,13 +51,15 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const lines = (Object.keys(cart) as Kind[]).flatMap((k) => Object.entries(cart[k]).map(([id, q]) => ({ k, id, q })));
   const shipping = shippingFor(f.city, f.uf);
   const preview = useMemo(() => { const q = quoteCart(cart); return q.ok ? q.subtotal : 0; }, [cart]);
+  const dValue = Number(dText.replace(",", ".")) || 0;
+  const discount = order ? Math.min(Number(order.discount ?? 0), preview) : discountAmount(preview, { type: dType, value: dValue });
 
   async function save() {
     setBusy(true); setErr(undefined);
     const { data } = await browserClient().auth.getSession();
     const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
     const token = data.session?.access_token ?? "";
-    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid });
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid, discount: dValue > 0 ? { type: dType, value: dValue } : undefined });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`);
@@ -100,10 +104,23 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           <textarea className="input" rows={2} placeholder="Observações" value={f.notes} onChange={set("notes")} />
         </section>
 
+        {!order && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase text-ink/60">Desconto (só sobre os produtos)</h3>
+            <div className="flex gap-2">
+              <div className="flex shrink-0 overflow-hidden rounded-xl border border-gold-100 text-sm" role="group" aria-label="Tipo de desconto">
+                {([["percent", "%"], ["amount", "R$"]] as const).map(([t, l]) => <button key={t} type="button" aria-pressed={dType === t} onClick={() => setDType(t)} className={`px-4 py-3 font-semibold ${dType === t ? "bg-gold-100" : "bg-white"}`}>{l}</button>)}
+              </div>
+              <input className="input" inputMode="decimal" placeholder={dType === "percent" ? "Ex.: 10" : "Ex.: 15"} value={dText} onChange={(e) => setDText(e.target.value.replace(/[^\d.,]/g, ""))} />
+            </div>
+          </section>
+        )}
+
         <section className="rounded-xl bg-gold-50 p-3 text-sm">
           <div className="flex justify-between"><span>Produtos</span><b>{brl(preview)}</b></div>
+          {discount > 0 && <div className="flex justify-between text-emerald-800"><span>Desconto</span><b>− {brl(discount)}</b></div>}
           <div className="flex justify-between"><span>Frete</span><b>{shipping === null ? "a combinar" : brl(shipping)}</b></div>
-          <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{brl(preview + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b></div>
+          <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b></div>
         </section>
 
         {!order && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={paid} onChange={(e) => setPaid(e.target.checked)} />Pagamento já confirmado (entra como Pago)</label>}

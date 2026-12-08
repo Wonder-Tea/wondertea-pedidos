@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteCart, shippingFor, boxContents, nextQty } from "./pricing";
+import { quoteCart, shippingFor, boxContents, nextQty, discountAmount } from "./pricing";
 import { buildPix } from "./pix";
 
 const empty = { trios: {}, box3: {}, box6: {} };
@@ -53,5 +53,19 @@ describe("nextQty", () => {
     expect(nextQty("trios", 1, -1)).toBe(0);
     expect(nextQty("trios", 0, -1)).toBe(0);
     expect(nextQty("box6", 2, 1)).toBe(3);
+  });
+});
+
+describe("discountAmount", () => {
+  it("percentual e valor fixo sobre os produtos", () => {
+    expect(discountAmount(200, { type: "percent", value: 10 })).toBe(20);
+    expect(discountAmount(58, { type: "percent", value: 15 })).toBe(8.7);
+    expect(discountAmount(200, { type: "amount", value: 15 })).toBe(15);
+  });
+  it("nunca passa do subtotal, ignora negativos e vazios", () => {
+    expect(discountAmount(100, { type: "amount", value: 500 })).toBe(100);
+    expect(discountAmount(100, { type: "percent", value: 250 })).toBe(100);
+    expect(discountAmount(100, { type: "amount", value: -5 })).toBe(0);
+    expect(discountAmount(100)).toBe(0);
   });
 });

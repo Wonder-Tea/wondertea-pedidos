@@ -6,7 +6,7 @@ export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6
 export type Order = {
   id: string; number: number; status: Status; customer_name: string; customer_phone: string;
   cep: string; street: string; address_number: string; complement: string | null; district: string; city: string; uf: string;
-  notes: string | null; subtotal: number; shipping: number | null; shipping_pending: boolean; total: number;
+  notes: string | null; subtotal: number; discount?: number; shipping: number | null; shipping_pending: boolean; total: number;
   paid_at: string | null; created_at: string; order_items: Item[];
 };
 

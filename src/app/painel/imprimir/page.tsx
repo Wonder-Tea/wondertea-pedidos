@@ -51,6 +51,7 @@ function Sheets() {
           </table>
           <div className="mt-3 ml-auto w-56 space-y-1">
             <div className="flex justify-between"><span>Produtos</span><span>{brl(o.subtotal)}</span></div>
+            {Number(o.discount ?? 0) > 0 && <div className="flex justify-between"><span>Desconto</span><span>− {brl(Number(o.discount))}</span></div>}
             <div className="flex justify-between"><span>Frete</span><span>{o.shipping_pending ? "a combinar" : brl(o.shipping ?? 0)}</span></div>
             <div className="flex justify-between border-t border-black pt-1 text-base font-bold"><span>Total</span><span>{brl(o.total)}</span></div>
             <div className="text-right text-xs">{o.paid_at ? "PIX confirmado" : "PIX NÃO confirmado"}</div>

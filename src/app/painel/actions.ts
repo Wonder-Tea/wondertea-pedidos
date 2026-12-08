@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { quoteCart, shippingFor } from "@/lib/pricing";
+import { discountAmount, quoteCart, shippingFor } from "@/lib/pricing";
 import { adminClient } from "@/lib/supabase";
 
 const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
@@ -18,7 +18,7 @@ const fields = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 const schema = fields.extend({ orderId: z.string().uuid() });
-const createSchema = fields.extend({ paid: z.boolean().optional() });
+const createSchema = fields.extend({ paid: z.boolean().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional() });
 
 export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
 
@@ -32,14 +32,15 @@ export async function editOrder(accessToken: string, input: unknown): Promise<Ed
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
   const d = parsed.data;
 
-  const { data: order } = await db.from("orders").select("id,status").eq("id", d.orderId).single();
+  const { data: order } = await db.from("orders").select("id,status,discount").eq("id", d.orderId).single();
   if (!order) return { ok: false, error: "Pedido não encontrado." };
   if (order.status !== "aguardando_pagamento") return { ok: false, error: "Só é possível editar pedidos que ainda aguardam pagamento." };
 
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { ok: false, error: quote.errors[0] };
   const shipping = shippingFor(d.city, d.uf);
-  const total = quote.subtotal + (shipping ?? 0);
+  const discount = Math.min(Number(order.discount ?? 0), quote.subtotal); // desconto dado na criação é mantido (limitado ao novo subtotal)
+  const total = quote.subtotal - discount + (shipping ?? 0);
 
   // Guarda os itens atuais para desfazer se a troca falhar no meio.
   const { data: old } = await db.from("order_items").select("kind,ref_id,label,quantity,unit_price,total,produced").eq("order_id", d.orderId);
@@ -55,7 +56,7 @@ export async function editOrder(accessToken: string, input: unknown): Promise<Ed
   const { error: upErr } = await db.from("orders").update({
     customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
     complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
-    subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+    subtotal: quote.subtotal, discount, shipping, shipping_pending: shipping === null, total,
   }).eq("id", d.orderId);
   if (upErr) return { ok: false, error: "Itens salvos, mas não foi possível atualizar os dados do pedido. Tente de novo." };
   return { ok: true, total, shippingPending: shipping === null };
@@ -75,12 +76,13 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { ok: false, error: quote.errors[0] === "Seu carrinho está vazio." ? "Adicione ao menos um item ao pedido." : quote.errors[0] };
   const shipping = shippingFor(d.city, d.uf);
-  const total = quote.subtotal + (shipping ?? 0);
+  const discount = discountAmount(quote.subtotal, d.discount);
+  const total = quote.subtotal - discount + (shipping ?? 0);
 
   const { data: order, error } = await db.from("orders").insert({
     customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
     complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
-    subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+    subtotal: quote.subtotal, discount, shipping, shipping_pending: shipping === null, total,
     ...(d.paid ? { status: "pago", paid_at: new Date().toISOString() } : {}),
   }).select("id,number").single();
   if (error || !order) return { ok: false, error: "Não foi possível criar o pedido. Tente novamente." };

@@ -62,7 +62,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order: Order; o
               <select className="input !py-2" value={addKind} onChange={(e) => { const k = e.target.value as Kind; setAddKind(k); setAddId(k === "trios" ? TRIOS[0].id : COLLECTIONS[0].id); }}>
                 {(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
               </select>
-              <button type="button" className="row-span-2 self-stretch rounded-full border border-gold-300 bg-white px-4 text-sm" onClick={() => bump(addKind, addId, 1)}>Adicionar</button>
+              <button type="button" className="row-span-2 self-stretch rounded-2xl border border-gold-300 bg-white px-4 text-sm" onClick={() => bump(addKind, addId, 1)}>Adicionar</button>
               <select className="input !py-2" value={addId} onChange={(e) => setAddId(e.target.value)}>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
             </div>
           </div>

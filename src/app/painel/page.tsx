@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
-import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
+import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, needsManualShipping, orderMessage, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
 import EditOrder from "@/components/EditOrder";
+import { setOrderShipping } from "@/app/painel/actions";
 import Welcome, { type Quick } from "@/components/Welcome";
 
 type Filter = "ativos" | Status | "frete";
@@ -16,6 +17,39 @@ const BADGE: Record<Status, string> = {
   aguardando_pagamento: "bg-amber-100 text-amber-800", pago: "bg-emerald-100 text-emerald-800", em_producao: "bg-sky-100 text-sky-800",
   pronto: "bg-violet-100 text-violet-800", entregue: "bg-neutral-200 text-neutral-700", cancelado: "bg-red-100 text-red-800",
 };
+
+/** Frete combinado à mão (regiões fora de SP capital) + envio do pedido fechado por WhatsApp. */
+function ShippingBox({ o, onSaved }: { o: Order; onSaved: () => void }) {
+  const [text, setText] = useState(o.shipping_pending || o.shipping == null ? "" : String(o.shipping).replace(".", ","));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string>();
+  const closed = ["entregue", "cancelado"].includes(o.status);
+  if (closed || !needsManualShipping(o)) return null;
+  async function save() {
+    const v = Number(text.replace(",", "."));
+    if (text.trim() === "" || !Number.isFinite(v)) { setMsg("Digite o valor do frete."); return; }
+    setBusy(true); setMsg(undefined);
+    const { data } = await db().auth.getSession();
+    const r = await setOrderShipping(data.session?.access_token ?? "", o.id, v);
+    setBusy(false);
+    if (!r.ok) { setMsg(r.error); return; }
+    setMsg(`Frete salvo. Novo total: ${brl(r.total)}.`);
+    onSaved();
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-gold-50 p-3">
+      <b className="block">Frete combinado ({o.city}/{o.uf})</b>
+      <div className="flex gap-2">
+        <input className="input !py-2" inputMode="decimal" placeholder="Ex.: 25" value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ""))} />
+        <button className="btn-gold !px-5 !py-2" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar frete"}</button>
+      </div>
+      {msg && <p role="status" className="text-xs">{msg}</p>}
+      {o.shipping_pending
+        ? <p className="text-xs text-ink/70">Depois de salvar o frete, aparece o botão para enviar o pedido ao WhatsApp da cliente.</p>
+        : <a className="btn-gold block !py-2 text-center" href={waLink(o.customer_phone, orderMessage(o))} target="_blank" rel="noreferrer">Enviar pedido ao WhatsApp da cliente</a>}
+    </div>
+  );
+}
 
 function Login() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [err, setErr] = useState<string>(); const [busy, setBusy] = useState(false);
@@ -198,6 +232,10 @@ function Orders() {
                       <p><b>Contato:</b> <a className="text-gold-700 underline" href={waLink(o.customer_phone, `Olá, ${o.customer_name.split(" ")[0]}! Aqui é da Wonder Tea sobre o seu pedido #${o.number}.`)} target="_blank" rel="noreferrer">{o.customer_phone}</a></p>
                       {o.notes && <p><b>Obs.:</b> {o.notes}</p>}
                       <p><b>Total:</b> {brl(o.total)}{Number(o.discount ?? 0) > 0 && ` (desconto de ${brl(Number(o.discount))})`}{o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
+                      <ShippingBox key={o.id + String(o.shipping) + o.shipping_pending} o={o} onSaved={load} />
+                      {!o.shipping_pending && !needsManualShipping(o) && o.status === "aguardando_pagamento" && (
+                        <a className="block rounded-full border border-gold-300 px-4 py-2 text-center" href={waLink(o.customer_phone, orderMessage(o))} target="_blank" rel="noreferrer">Enviar pedido ao WhatsApp da cliente</a>
+                      )}
                       <div className="flex flex-wrap gap-2">
                         {o.status === "aguardando_pagamento" && (orderToCart(o.order_items).unknown.length
                           ? <span className="self-center text-xs text-ink/60">Pedido antigo: itens fora do catálogo atual, não editável.</span>

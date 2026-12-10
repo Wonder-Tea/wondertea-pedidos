@@ -72,3 +72,27 @@ describe("orderToCart", () => {
     expect(r.unknown).toEqual(["Antigo"]);
   });
 });
+
+import { orderMessage, needsManualShipping } from "./orders";
+describe("frete combinado e mensagem de WhatsApp", () => {
+  const items = [{ id: "i", order_id: "o", kind: "box3" as const, ref_id: "blossom", label: "Wonder Blossom — caixa de 3", quantity: 2, unit_price: 58, total: 116, produced: false }];
+  const osasco = o({ id: "abc", number: 1050, customer_name: "Ana Souza", city: "Osasco", subtotal: 116, shipping: 25, shipping_pending: false, total: 141, order_items: items });
+  it("só Osasco etc. precisa de frete manual", () => {
+    expect(needsManualShipping(osasco)).toBe(true);
+    expect(needsManualShipping(o({}))).toBe(false);
+  });
+  it("mensagem traz itens, frete, total e link do PIX", () => {
+    const m = orderMessage(osasco, "https://x.test");
+    expect(m).toContain("Olá, Ana!");
+    expect(m).toContain("2× Wonder Blossom — caixa de 3");
+    expect(m).toContain("Frete combinado: R$");
+    expect(m).toContain("*Total:");
+    expect(m).toContain("https://x.test/pedido/abc");
+  });
+  it("pedido já pago pede só o frete e usa a chave PIX, sem link", () => {
+    const m = orderMessage({ ...osasco, paid_at: "2026-12-01T10:00:00" }, "https://x.test");
+    expect(m).toContain("falta apenas o frete");
+    expect(m).toContain("wonder_tea@yahoo.com");
+    expect(m).not.toContain("/pedido/abc");
+  });
+});

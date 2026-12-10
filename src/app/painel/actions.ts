@@ -18,7 +18,7 @@ const fields = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 const schema = fields.extend({ orderId: z.string().uuid() });
-const createSchema = fields.extend({ paid: z.boolean().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional() });
+const createSchema = fields.extend({ paid: z.boolean().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional(), manualShipping: z.number().min(0).max(1000).optional() });
 
 export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
 
@@ -32,13 +32,15 @@ export async function editOrder(accessToken: string, input: unknown): Promise<Ed
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
   const d = parsed.data;
 
-  const { data: order } = await db.from("orders").select("id,status,discount").eq("id", d.orderId).single();
+  const { data: order } = await db.from("orders").select("id,status,discount,shipping,shipping_pending,city,uf").eq("id", d.orderId).single();
   if (!order) return { ok: false, error: "Pedido não encontrado." };
   if (order.status !== "aguardando_pagamento") return { ok: false, error: "Só é possível editar pedidos que ainda aguardam pagamento." };
 
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { ok: false, error: quote.errors[0] };
-  const shipping = shippingFor(d.city, d.uf);
+  // Frete combinado à mão é mantido enquanto a cliente continuar numa região "a combinar".
+  const keepManual = !order.shipping_pending && order.shipping != null && shippingFor(order.city, order.uf) === null;
+  const shipping = shippingFor(d.city, d.uf) ?? (keepManual ? Number(order.shipping) : null);
   const discount = Math.min(Number(order.discount ?? 0), quote.subtotal); // desconto dado na criação é mantido (limitado ao novo subtotal)
   const total = quote.subtotal - discount + (shipping ?? 0);
 
@@ -75,7 +77,7 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
 
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { ok: false, error: quote.errors[0] === "Seu carrinho está vazio." ? "Adicione ao menos um item ao pedido." : quote.errors[0] };
-  const shipping = shippingFor(d.city, d.uf);
+  const shipping = shippingFor(d.city, d.uf) ?? (d.manualShipping ?? null);
   const discount = discountAmount(quote.subtotal, d.discount);
   const total = quote.subtotal - discount + (shipping ?? 0);
 
@@ -95,4 +97,26 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
     return { ok: false, error: "Não foi possível salvar os itens do pedido. Tente novamente." };
   }
   return { ok: true, number: order.number, total };
+}
+
+export type ShippingResult = { ok: true; total: number } | { ok: false; error: string };
+
+/** Define o frete combinado (R$) de um pedido de região "a combinar" e recalcula o total. Só equipe logada. */
+export async function setOrderShipping(accessToken: string, orderId: string, value: number): Promise<ShippingResult> {
+  const db = adminClient();
+  const { data: auth } = await db.auth.getUser(accessToken);
+  if (!auth?.user) return { ok: false, error: "Sessão expirada. Entre no painel de novo." };
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { ok: false, error: "Pedido inválido." };
+  if (!Number.isFinite(value) || value < 0 || value > 1000) return { ok: false, error: "Informe um valor de frete entre R$ 0 e R$ 1.000." };
+  const frete = Math.round(value * 100) / 100;
+
+  const { data: order } = await db.from("orders").select("id,status,subtotal,discount,city,uf").eq("id", orderId).single();
+  if (!order) return { ok: false, error: "Pedido não encontrado." };
+  if (["entregue", "cancelado"].includes(order.status)) return { ok: false, error: "Este pedido já foi encerrado." };
+  if (shippingFor(order.city, order.uf) !== null) return { ok: false, error: "Em São Paulo capital o frete é fixo (R$ 17)." };
+
+  const total = Number(order.subtotal) - Number(order.discount ?? 0) + frete;
+  const { error } = await db.from("orders").update({ shipping: frete, shipping_pending: false, total }).eq("id", orderId);
+  if (error) return { ok: false, error: "Não foi possível salvar o frete. Tente novamente." };
+  return { ok: true, total };
 }

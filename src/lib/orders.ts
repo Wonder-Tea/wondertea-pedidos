@@ -1,4 +1,5 @@
-import { boxContents, trioShapes } from "./pricing";
+import { boxContents, shippingFor, trioShapes } from "./pricing";
+import { PIX_ACCOUNT } from "./pix";
 import { COLLECTIONS, FLAVOR_BY_ID, TRIO_BY_ID, trioShort } from "./catalog";
 
 export type Status = "aguardando_pagamento" | "pago" | "em_producao" | "pronto" | "entregue" | "cancelado";
@@ -129,4 +130,22 @@ export function weekSummary(orders: Order[], now = new Date()) {
     count++; total += Number(o.total);
   }
   return { days, count, total, todayIdx: (now.getDay() + 6) % 7 };
+}
+
+/** Frete combinado à mão: só vale para regiões fora de São Paulo capital (lá o frete é fixo). */
+export const needsManualShipping = (o: Pick<Order, "city" | "uf">) => shippingFor(o.city, o.uf) === null;
+
+export const ORDERS_URL = process.env.NEXT_PUBLIC_ORDERS_URL ?? "https://pedidos.wondertea.com.br";
+
+/** Mensagem de WhatsApp com o pedido fechado (produtos + frete combinado) para a cliente pagar o valor correto. */
+export function orderMessage(o: Order, baseUrl = ORDERS_URL): string {
+  const discount = Number(o.discount ?? 0);
+  const lines = o.order_items.map((i) => `• ${i.quantity}× ${i.label}`);
+  const frete = o.shipping_pending ? "a combinar" : brl(o.shipping ?? 0);
+  const head = `Olá, ${o.customer_name.split(" ")[0]}! Aqui é da Wonder Tea 💛 Seu pedido #${o.number} ficou assim:`;
+  const money = [`Produtos: ${brl(o.subtotal)}`, ...(discount > 0 ? [`Desconto: − ${brl(discount)}`] : []), `Frete combinado: ${frete}`, `*Total: ${brl(o.total)}*`];
+  const pay = o.paid_at
+    ? `Como os produtos já foram pagos, falta apenas o frete (${brl(o.shipping ?? 0)}). PIX: ${PIX_ACCOUNT.key} — ${PIX_ACCOUNT.name} (${PIX_ACCOUNT.bank}).`
+    : `Para pagar com PIX (copia e cola), acesse: ${baseUrl}/pedido/${o.id}`;
+  return [head, "", ...lines, "", ...money, "", pay, "", "Qualquer dúvida, é só falar por aqui!"].join("\n");
 }

@@ -49,7 +49,11 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const bump = (k: Kind, id: string, d: 1 | -1) => setCart((c) => ({ ...c, [k]: { ...c[k], [id]: Math.max(0, (c[k][id] ?? 0) + d) } }));
   const options = addKind === "trios" ? TRIOS.map((t) => ({ id: t.id, label: cap(trioShort(t)) })) : COLLECTIONS.map((c) => ({ id: c.id, label: c.name }));
   const lines = (Object.keys(cart) as Kind[]).flatMap((k) => Object.entries(cart[k]).map(([id, q]) => ({ k, id, q })));
-  const shipping = shippingFor(f.city, f.uf);
+  const [freteText, setFreteText] = useState("");
+  const freteManual = freteText.trim() === "" ? undefined : Number(freteText.replace(",", "."));
+  const keepManual = !!order && !order.shipping_pending && order.shipping != null && shippingFor(order.city, order.uf) === null;
+  const auto = shippingFor(f.city, f.uf);
+  const shipping = auto ?? (order ? (keepManual ? Number(order.shipping) : null) : Number.isFinite(freteManual) ? (freteManual as number | undefined) ?? null : null);
   const preview = useMemo(() => { const q = quoteCart(cart); return q.ok ? q.subtotal : 0; }, [cart]);
   const dValue = Number(dText.replace(",", ".")) || 0;
   const discount = order ? Math.min(Number(order.discount ?? 0), preview) : discountAmount(preview, { type: dType, value: dValue });
@@ -59,7 +63,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
     const { data } = await browserClient().auth.getSession();
     const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
     const token = data.session?.access_token ?? "";
-    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid, discount: dValue > 0 ? { type: dType, value: dValue } : undefined });
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`);
@@ -103,6 +107,13 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           <div className="grid grid-cols-[1fr_5rem] gap-2"><input className="input" placeholder="Cidade" value={f.city} onChange={set("city")} /><input className="input" placeholder="UF" maxLength={2} value={f.uf} onChange={set("uf")} /></div>
           <textarea className="input" rows={2} placeholder="Observações" value={f.notes} onChange={set("notes")} />
         </section>
+
+        {!order && auto === null && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase text-ink/60">Frete combinado (fora de São Paulo capital)</h3>
+            <input className="input" inputMode="decimal" placeholder="Ex.: 25 (deixe vazio se ainda não combinou)" value={freteText} onChange={(e) => setFreteText(e.target.value.replace(/[^\d.,]/g, ""))} />
+          </section>
+        )}
 
         {!order && (
           <section className="space-y-2">

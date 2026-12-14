@@ -8,6 +8,7 @@ import StepChoose, { type Cart, type Kind, type Tab, type Zoom } from "./order/S
 import StepReview from "./order/StepReview";
 import StepDelivery, { type Fields } from "./order/StepDelivery";
 import { brl } from "./order/ui";
+import PendingOrderBanner from "./PendingOrderBanner";
 
 const CART_KEY = "wt-cart-v2", FORM_KEY = "wt-form-v1";
 const EMPTY_CART: Cart = { trios: {}, box3: {}, box6: {} };
@@ -130,6 +131,7 @@ export default function OrderForm() {
       </nav>
 
       <main className="px-4 pb-32 pt-4">
+        {step === 1 && <PendingOrderBanner />}
         {step === 1 && <StepChoose tab={tab} setTab={setTab} cart={cart} onBump={bump} onZoom={setZoom} />}
         {step === 2 && <StepReview quote={quote} onBump={bump} onBack={() => go(1)} />}
         {step === 3 && quote.ok && <StepDelivery f={f} set={set} cepMsg={cepMsg} onCep={lookupCep} lines={quote.lines} subtotal={subtotal} shipping={shipping} onSubmit={submit} />}

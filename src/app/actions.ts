@@ -70,3 +70,14 @@ export async function trackEvent(sessionId: string, event: string): Promise<void
     await adminClient().from("funnel_events").upsert({ session_id: sessionId, event }, { onConflict: "session_id,event", ignoreDuplicates: true });
   } catch { /* contagem é opcional */ }
 }
+
+export type OrderBrief = { number: number; status: string; total: number } | null;
+
+/** Resumo mínimo de um pedido (nº, situação, total) para lembrar a cliente no mesmo aparelho. O id do pedido é o "segredo" de acesso. */
+export async function orderBrief(id: string): Promise<OrderBrief> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  try {
+    const { data } = await adminClient().from("orders").select("number,status,total").eq("id", id).single();
+    return data ? { number: data.number, status: data.status, total: Number(data.total) } : null;
+  } catch { return null; }
+}

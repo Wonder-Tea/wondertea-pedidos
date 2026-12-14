@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import ClearCart from "@/components/ClearCart";
+import RememberOrder from "@/components/RememberOrder";
+import RebuildOrder from "@/components/RebuildOrder";
+import { orderToCart, type Item } from "@/lib/orders";
 import CopyButton from "@/components/CopyButton";
 import { adminClient } from "@/lib/supabase";
 import { buildPix, PIX_ACCOUNT } from "@/lib/pix";
@@ -16,6 +19,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   const pending = order.shipping_pending as boolean;
   const pix = pending ? null : buildPix({ ...PIX_ACCOUNT, amount: Number(order.total), txid: `WT${order.number}` });
+  const { cart, unknown } = orderToCart(order.order_items as Item[]);
+  const form = { name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" };
   const wa = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
   const msg = pending
     ? `Olá! Fiz o pedido #${order.number} no site da Wonder Tea e preciso do valor do frete para ${order.city}/${order.uf}.`
@@ -24,6 +29,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <ClearCart />
+      <RememberOrder id={order.id} number={order.number} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="Wonder Tea" className="mx-auto w-40 mix-blend-multiply" />
       <h1 className="mt-4 text-center font-serif text-3xl font-semibold">Pedido #{order.number} recebido 💛</h1>
@@ -52,6 +58,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       ) : (
         <section className="card mt-4 p-4 text-sm">Como o endereço fica fora de São Paulo capital, vamos calcular o frete pela sua região e te chamar no WhatsApp com o valor final e o PIX.</section>
       )}
+
+      {unknown.length === 0 && order.status !== "cancelado" && <RebuildOrder cart={cart} form={form} />}
 
       {wa && (
         <a className="btn-gold mt-4 block text-center" href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`}>

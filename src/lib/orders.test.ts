@@ -96,3 +96,16 @@ describe("frete combinado e mensagem de WhatsApp", () => {
     expect(m).not.toContain("/pedido/abc");
   });
 });
+
+import { newOrderText } from "./telegram";
+describe("newOrderText", () => {
+  it("monta o aviso sem telefone nem endereço completo", () => {
+    const t = newOrderText({ number: 1051, customerName: "Mariana Albuquerque de Souza", city: "Osasco", uf: "sp", total: 141, shippingPending: true,
+      items: [{ kind: "box3", ref_id: "blossom", quantity: 2, label: "x" }, { kind: "unit", ref_id: "trio-mar", quantity: 1, label: "y" }] }, "https://p.test");
+    expect(t).toContain("Novo pedido #1051");
+    expect(t).toContain("Mariana S. · Osasco/SP");
+    expect(t).toContain("2× Caixa de 3 Blossom");
+    expect(t).toContain("frete a combinar");
+    expect(t).not.toContain("Albuquerque");
+  });
+});

@@ -1,6 +1,8 @@
 "use server";
 import { z } from "zod";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { notifyNewOrder } from "@/lib/telegram";
 import { quoteCart, shippingFor } from "@/lib/pricing";
 import { adminClient } from "@/lib/supabase";
 
@@ -44,7 +46,7 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
       city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
       subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
     })
-    .select("id")
+    .select("id,number")
     .single();
   if (error || !order) return { error: "Não foi possível registrar o pedido. Tente novamente." };
 
@@ -57,6 +59,11 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
   }
 
   if (d.sessionId) await db.from("funnel_events").upsert({ session_id: d.sessionId, event: "submitted" }, { onConflict: "session_id,event", ignoreDuplicates: true });
+
+  after(() => notifyNewOrder({
+    number: order.number, customerName: d.name, city: d.city, uf: d.uf, total, shippingPending: shipping === null,
+    items: quote.lines.map((l) => ({ kind: l.kind, ref_id: l.refId, quantity: l.quantity, label: l.label })),
+  }));
 
   redirect(`/pedido/${order.id}`);
 }

@@ -130,19 +130,19 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           </section>
         )}
 
-        {!order && (
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase text-ink/60">Valor total do pedido (opcional)</h3>
-            <input className="input" inputMode="decimal" placeholder="Ex.: 150 (vazio = calcula pelo catálogo)" value={totalText} onChange={(e) => setTotalText(e.target.value.replace(/[^\d.,]/g, ""))} />
-            <p className="text-xs text-ink/70">Se preencher, este valor (já com o frete) vale como total do pedido, e o desconto é ignorado. Útil para pedidos antigos com outro preço.</p>
-          </section>
-        )}
-
         <section className="rounded-xl bg-gold-50 p-3 text-sm">
           <div className="flex justify-between"><span>Produtos</span><b>{brl(preview)}</b></div>
           {customTotal === undefined && discount > 0 && <div className="flex justify-between text-emerald-800"><span>Desconto</span><b>− {brl(discount)}</b></div>}
           <div className="flex justify-between"><span>Frete</span><b>{shipping === null ? "a combinar" : brl(shipping)}</b></div>
-          <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{customTotal !== undefined ? brl(customTotal) : <>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</>}</b></div>
+          <div className="mt-1 flex items-center justify-between gap-3 border-t border-gold-100 pt-1 text-base">
+            <span>{order ? "Novo total" : "Total"}</span>
+            {order ? <b>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b> : (
+              <span className="flex items-center gap-1 font-bold">R$
+                <input aria-label="Total do pedido" className="input w-28 py-1 text-right" inputMode="decimal" placeholder={(preview - discount + (shipping ?? 0)).toFixed(2).replace(".", ",")} value={totalText} onChange={(e) => setTotalText(e.target.value.replace(/[^\d.,]/g, ""))} />
+              </span>
+            )}
+          </div>
+          {!order && <p className="mt-1 text-xs text-ink/70">O total é calculado pelo catálogo, mas você pode digitar qualquer valor (já com o frete). Se digitar, o desconto é ignorado.</p>}
         </section>
 
         {!order && (
@@ -156,7 +156,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
             <label className="block text-xs text-ink/70">Data do pedido (para pedidos antigos, coloque a data real)
               <input className="input mt-1" type="date" max={todaySP()} min="2024-01-01" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
             </label>
-            {orderDate < todaySP() && <p className="text-xs text-ink/70">Pedido antigo: entra na data informada e conta no faturamento daquele mês. Se o valor era diferente do catálogo atual, preencha o "Valor total do pedido".</p>}
+            {orderDate < todaySP() && <p className="text-xs text-ink/70">Pedido antigo: entra na data informada e conta no faturamento daquele mês. Se o valor era diferente do catálogo atual, digite o valor no campo "Total" do resumo.</p>}
           </section>
         )}
         {err && <p role="alert" className="text-sm text-red-700">{err}</p>}

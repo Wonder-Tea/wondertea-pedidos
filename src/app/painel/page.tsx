@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
 import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, needsManualShipping, orderMessage, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
 import EditOrder from "@/components/EditOrder";
-import { setOrderShipping } from "@/app/painel/actions";
+import { setOrderShipping, testTelegram } from "@/app/painel/actions";
 import Welcome, { type Quick } from "@/components/Welcome";
 
 type Filter = "ativos" | Status | "frete";
@@ -150,9 +150,14 @@ function Orders() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="Wonder Tea — painel de pedidos" className="h-10 w-auto max-w-full mix-blend-multiply" />
         </h1>
-        <div className="flex gap-2 text-sm">
+        <div className="flex flex-wrap justify-end gap-2 text-sm">
           <button className={`rounded-full border px-3 py-2 ${sound ? "border-gold-500 bg-gold-50" : "border-gold-100 bg-white"}`}
             onClick={() => { if (!audio.current) audio.current = new AudioContext(); setSound((s) => { if (!s) setTimeout(beep, 50); return !s; }); }}>{sound ? "🔔 Som ligado" : "🔕 Som desligado"}</button>
+          <button className="rounded-full border border-gold-100 bg-white px-3 py-2" onClick={async () => {
+            const { data } = await db().auth.getSession();
+            const r = await testTelegram(data.session?.access_token ?? "");
+            setNotice(r.ok ? "Mensagem de teste enviada ao Telegram. Confira o grupo." : `Telegram não enviou: ${r.error}`);
+          }}>Testar Telegram</button>
           <button className="rounded-full border border-gold-100 bg-white px-3 py-2" onClick={() => db().auth.signOut()}>Sair</button>
         </div>
       </header>

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { discountAmount, quoteCart, shippingFor } from "@/lib/pricing";
 import { adminClient } from "@/lib/supabase";
+import { sendTelegram } from "@/lib/telegram";
 
 const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
 const fields = z.object({
@@ -119,4 +120,11 @@ export async function setOrderShipping(accessToken: string, orderId: string, val
   const { error } = await db.from("orders").update({ shipping: frete, shipping_pending: false, total }).eq("id", orderId);
   if (error) return { ok: false, error: "Não foi possível salvar o frete. Tente novamente." };
   return { ok: true, total };
+}
+
+/** Botão "Testar aviso" do painel: manda uma mensagem de teste ao grupo e devolve o motivo se falhar. Só equipe logada. */
+export async function testTelegram(accessToken: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data: auth } = await adminClient().auth.getUser(accessToken);
+  if (!auth?.user) return { ok: false, error: "Sessão expirada. Entre no painel de novo." };
+  return sendTelegram("✅ <b>Teste do aviso de pedidos</b>\nSe você está vendo esta mensagem, o Telegram está funcionando.");
 }

@@ -125,6 +125,7 @@ export default function OrderForm() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-clean.png" alt="Wonder Tea — chás artesanais" className={`mx-auto h-auto ${step === 1 ? "w-[250px] max-w-[80%]" : "w-[120px]"}`} />
         {step === 1 && <p className="mt-[18px] font-serif text-[21px] leading-snug text-gold-700">Uma nova experiência de tomar chá.</p>}
+        {step === 1 && <p role="note" className="mt-3 text-[14.5px] font-semibold leading-snug text-red-700">Recesso: pedidos realizados entre o dia 21 de Dezembro ao dia 03 de Janeiro serão entregues a partir do dia 07 de Janeiro</p>}
       </header>
       <nav aria-label="Passos do pedido" className="glass sticky z-20 mx-3 mt-3.5 rounded-3xl px-3.5 pb-2.5 pt-3" style={{ top: "max(12px, env(safe-area-inset-top, 0px))" }}>
         <Stepper step={step} onGo={go} />

@@ -20,7 +20,7 @@ const fields = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 const schema = fields.extend({ orderId: z.string().uuid() });
-const createSchema = fields.extend({ status: z.enum(["aguardando_pagamento", "pago", "entregue"]).optional(), orderDate: z.string().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional(), manualShipping: z.number().min(0).max(1000).optional() });
+const createSchema = fields.extend({ status: z.enum(["aguardando_pagamento", "pago", "entregue"]).optional(), orderDate: z.string().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional(), manualShipping: z.number().min(0).max(1000).optional(), customTotal: z.number().min(0).max(100000).optional() });
 
 export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
 
@@ -79,9 +79,16 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
 
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { ok: false, error: quote.errors[0] === "Seu carrinho está vazio." ? "Adicione ao menos um item ao pedido." : quote.errors[0] };
-  const shipping = shippingFor(d.city, d.uf) ?? (d.manualShipping ?? null);
-  const discount = discountAmount(quote.subtotal, d.discount);
-  const total = quote.subtotal - discount + (shipping ?? 0);
+  let shipping = shippingFor(d.city, d.uf) ?? (d.manualShipping ?? null);
+  let subtotal = quote.subtotal;
+  let discount = discountAmount(quote.subtotal, d.discount);
+  let total = subtotal - discount + (shipping ?? 0);
+  if (d.customTotal !== undefined) { // valor livre (ex.: pedido antigo): vale o total informado, sem desconto
+    total = Math.round(d.customTotal * 100) / 100;
+    discount = 0;
+    shipping = shipping ?? 0;
+    subtotal = Math.max(0, Math.round((total - shipping) * 100) / 100);
+  }
 
   const when = orderDateISO(d.orderDate);
   if (!when.ok) return { ok: false, error: when.error };
@@ -92,7 +99,7 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
     ...(when.iso ? { created_at: when.iso } : {}),
     customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
     complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
-    subtotal: quote.subtotal, discount, shipping, shipping_pending: shipping === null, total,
+    subtotal, discount, shipping, shipping_pending: shipping === null, total,
     ...(paidAt ? { status, paid_at: paidAt } : {}),
   }).select("id,number").single();
   if (error || !order) return { ok: false, error: "Não foi possível criar o pedido. Tente novamente." };

@@ -26,6 +26,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const [orderDate, setOrderDate] = useState(todaySP());
   const [dType, setDType] = useState<"percent" | "amount">("percent");
   const [dText, setDText] = useState("");
+  const [totalText, setTotalText] = useState("");
   const [cart, setCart] = useState<Cart>(() => (order ? orderToCart(order.order_items).cart : { trios: {}, box3: {}, box6: {} }));
   const [f, setF] = useState(order ? { name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" } : EMPTY);
   const [addKind, setAddKind] = useState<Kind>("box3");
@@ -56,6 +57,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const auto = shippingFor(f.city, f.uf);
   const shipping = auto ?? (order ? (keepManual ? Number(order.shipping) : null) : Number.isFinite(freteManual) ? (freteManual as number | undefined) ?? null : null);
   const preview = useMemo(() => { const q = quoteCart(cart); return q.ok ? q.subtotal : 0; }, [cart]);
+  const customTotal = !order && totalText.trim() !== "" && Number.isFinite(Number(totalText.replace(",", "."))) ? Number(totalText.replace(",", ".")) : undefined;
   const dValue = Number(dText.replace(",", ".")) || 0;
   const discount = order ? Math.min(Number(order.discount ?? 0), preview) : discountAmount(preview, { type: dType, value: dValue });
 
@@ -64,7 +66,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
     const { data } = await browserClient().auth.getSession();
     const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
     const token = data.session?.access_token ?? "";
-    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, status, orderDate, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, status, orderDate, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, customTotal, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`, status);
@@ -128,11 +130,19 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           </section>
         )}
 
+        {!order && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase text-ink/60">Valor total do pedido (opcional)</h3>
+            <input className="input" inputMode="decimal" placeholder="Ex.: 150 (vazio = calcula pelo catálogo)" value={totalText} onChange={(e) => setTotalText(e.target.value.replace(/[^\d.,]/g, ""))} />
+            <p className="text-xs text-ink/70">Se preencher, este valor (já com o frete) vale como total do pedido, e o desconto é ignorado. Útil para pedidos antigos com outro preço.</p>
+          </section>
+        )}
+
         <section className="rounded-xl bg-gold-50 p-3 text-sm">
           <div className="flex justify-between"><span>Produtos</span><b>{brl(preview)}</b></div>
-          {discount > 0 && <div className="flex justify-between text-emerald-800"><span>Desconto</span><b>− {brl(discount)}</b></div>}
+          {customTotal === undefined && discount > 0 && <div className="flex justify-between text-emerald-800"><span>Desconto</span><b>− {brl(discount)}</b></div>}
           <div className="flex justify-between"><span>Frete</span><b>{shipping === null ? "a combinar" : brl(shipping)}</b></div>
-          <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b></div>
+          <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{customTotal !== undefined ? brl(customTotal) : <>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</>}</b></div>
         </section>
 
         {!order && (
@@ -146,7 +156,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
             <label className="block text-xs text-ink/70">Data do pedido (para pedidos antigos, coloque a data real)
               <input className="input mt-1" type="date" max={todaySP()} min="2024-01-01" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
             </label>
-            {orderDate < todaySP() && <p className="text-xs text-ink/70">Pedido antigo: entra na data informada e conta no faturamento daquele mês. O valor usa os preços atuais do catálogo; se o preço era diferente, ajuste com o desconto.</p>}
+            {orderDate < todaySP() && <p className="text-xs text-ink/70">Pedido antigo: entra na data informada e conta no faturamento daquele mês. Se o valor era diferente do catálogo atual, preencha o "Valor total do pedido".</p>}
           </section>
         )}
         {err && <p role="alert" className="text-sm text-red-700">{err}</p>}

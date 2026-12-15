@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
 import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, needsManualShipping, orderMessage, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
 import EditOrder from "@/components/EditOrder";
+import Finance from "@/components/Finance";
 import { setOrderShipping, testTelegram } from "@/app/painel/actions";
 import Welcome, { type Quick } from "@/components/Welcome";
 
@@ -88,7 +89,7 @@ export default function Painel() {
 function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<Filter>("ativos");
-  const [view, setView] = useState<"pedidos" | "producao" | "funil">("pedidos");
+  const [view, setView] = useState<"pedidos" | "producao" | "funil" | "financas">("pedidos");
   const [open, setOpen] = useState<string>();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sound, setSound] = useState(false);
@@ -165,16 +166,16 @@ function Orders() {
       <button className="btn-gold mb-3 w-full !py-3" onClick={() => setCreating(true)}>+ Novo pedido (fora do site)</button>
       {notice && <p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice} <button className="underline" onClick={() => setNotice(undefined)}>ok</button></p>}
 
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        {(["pedidos", "producao", "funil"] as const).map((v) => (
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(["pedidos", "producao", "funil", "financas"] as const).map((v) => (
           <button key={v} onClick={() => setView(v)} className={`rounded-xl border px-1 py-3 text-sm font-semibold ${view === v ? "border-gold-500 bg-gold-50" : "border-gold-100 bg-white"}`}>
-            {v === "pedidos" ? "Pedidos" : v === "producao" ? `A produzir (${summary.reduce((s, x) => s + x.qty, 0)})` : "Funil"}
+            {v === "pedidos" ? "Pedidos" : v === "producao" ? `A produzir (${summary.reduce((s, x) => s + x.qty, 0)})` : v === "funil" ? "Funil" : "Finanças"}
           </button>
         ))}
       </div>
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
-      {view === "funil" ? <Funnel /> : view === "producao" ? (
+      {view === "financas" ? <Finance /> : view === "funil" ? <Funnel /> : view === "producao" ? (
         <section className="card p-4">
           <h2 className="font-serif text-xl font-semibold">O que falta produzir</h2>
           <p className="mb-3 text-sm text-ink/70">Soma dos pedidos <b>pagos</b> e <b>em produção</b>, já abrindo as caixas por sabor.</p>

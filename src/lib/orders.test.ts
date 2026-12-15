@@ -109,3 +109,38 @@ describe("newOrderText", () => {
     expect(t).not.toContain("Albuquerque");
   });
 });
+
+import { revenueSummary, expenseSummary, shiftMonth, monthKey } from "./finance";
+describe("finanças", () => {
+  const ord = (status: string, total: number, shipping: number | null, paid_at: string | null, created_at = "2026-11-02T12:00:00Z") => ({ status, total, shipping, paid_at, created_at });
+  const orders = [
+    ord("pago", 100, 17, "2026-12-03T15:00:00Z"),
+    ord("entregue", 200, 0, "2026-11-20T15:00:00Z"),
+    ord("em_producao", 50, null, null, "2026-12-05T12:00:00Z"),
+    ord("aguardando_pagamento", 70, 17, null),
+    ord("cancelado", 999, 17, "2026-12-01T12:00:00Z"),
+  ];
+  it("conta só pagos em diante; mês pela data de pagamento (ou do pedido)", () => {
+    const r = revenueSummary(orders, "2026-12");
+    expect(r.total).toBe(350);
+    expect(r.month).toBe(150); // 100 pago + 50 sem paid_at (usa created_at de dezembro)
+    expect(r.monthFreight).toBe(17);
+    expect(r.pending).toBe(70);
+    expect(revenueSummary(orders, "2026-11").month).toBe(200);
+  });
+  it("custos por mês e categoria", () => {
+    const e = expenseSummary([
+      { id: "1", spent_on: "2026-12-02", description: "a", category: "insumos", amount: "120.50" },
+      { id: "2", spent_on: "2026-12-10", description: "b", category: "entrega", amount: 25 },
+      { id: "3", spent_on: "2026-11-30", description: "c", category: "insumos", amount: 10 },
+    ], "2026-12");
+    expect(e.month).toBe(145.5);
+    expect(e.total).toBe(155.5);
+    expect(e.byCategory.insumos).toBe(120.5);
+  });
+  it("navega entre meses e usa o fuso de São Paulo", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(monthKey("2026-12-01T02:00:00Z")).toBe("2026-11"); // 23h do dia 30/11 em SP
+  });
+});

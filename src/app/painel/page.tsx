@@ -259,7 +259,7 @@ function Orders() {
           </ul>
         </>
       )}
-      {creating && <EditOrder onClose={() => setCreating(false)} onSaved={(m) => { setCreating(false); setNotice(m); setView("pedidos"); setFilter("ativos"); load(); }} />}
+      {creating && <EditOrder onClose={() => setCreating(false)} onSaved={(m, st) => { setCreating(false); setNotice(m); setView("pedidos"); setFilter(st === "entregue" ? "entregue" : st === "pago" ? "pago" : "ativos"); load(); }} />}
       {editing && <EditOrder key={editing.id} order={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
     </main>
   );

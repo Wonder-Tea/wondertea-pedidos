@@ -144,3 +144,15 @@ describe("finanças", () => {
     expect(monthKey("2026-12-01T02:00:00Z")).toBe("2026-11"); // 23h do dia 30/11 em SP
   });
 });
+
+import { orderDateISO } from "./orders";
+describe("orderDateISO", () => {
+  it("hoje usa o horário real; passado vira meio-dia de SP; futuro e muito antigo são recusados", () => {
+    expect(orderDateISO("2026-12-15", "2026-12-15")).toEqual({ ok: true });
+    expect(orderDateISO(undefined, "2026-12-15")).toEqual({ ok: true });
+    expect(orderDateISO("2026-11-03", "2026-12-15")).toEqual({ ok: true, iso: "2026-11-03T12:00:00-03:00" });
+    expect(orderDateISO("2026-12-20", "2026-12-15").ok).toBe(false);
+    expect(orderDateISO("2019-01-01", "2026-12-15").ok).toBe(false);
+    expect(orderDateISO("abc", "2026-12-15").ok).toBe(false);
+  });
+});

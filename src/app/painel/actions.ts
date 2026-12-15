@@ -3,6 +3,7 @@ import { z } from "zod";
 import { discountAmount, quoteCart, shippingFor } from "@/lib/pricing";
 import { adminClient } from "@/lib/supabase";
 import { sendTelegram } from "@/lib/telegram";
+import { orderDateISO } from "@/lib/orders";
 
 const qtyMap = z.record(z.string(), z.number().int().min(0).max(500));
 const fields = z.object({
@@ -19,7 +20,7 @@ const fields = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 const schema = fields.extend({ orderId: z.string().uuid() });
-const createSchema = fields.extend({ paid: z.boolean().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional(), manualShipping: z.number().min(0).max(1000).optional() });
+const createSchema = fields.extend({ status: z.enum(["aguardando_pagamento", "pago", "entregue"]).optional(), orderDate: z.string().optional(), discount: z.object({ type: z.enum(["percent", "amount"]), value: z.number().min(0).max(100000) }).optional(), manualShipping: z.number().min(0).max(1000).optional() });
 
 export type EditResult = { ok: true; total: number; shippingPending: boolean } | { ok: false; error: string };
 
@@ -82,16 +83,22 @@ export async function createStaffOrder(accessToken: string, input: unknown): Pro
   const discount = discountAmount(quote.subtotal, d.discount);
   const total = quote.subtotal - discount + (shipping ?? 0);
 
+  const when = orderDateISO(d.orderDate);
+  if (!when.ok) return { ok: false, error: when.error };
+  const status = d.status ?? "aguardando_pagamento";
+  const paidAt = status === "aguardando_pagamento" ? null : when.iso ?? new Date().toISOString();
+
   const { data: order, error } = await db.from("orders").insert({
+    ...(when.iso ? { created_at: when.iso } : {}),
     customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street, address_number: d.number,
     complement: d.complement || null, district: d.district, city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
     subtotal: quote.subtotal, discount, shipping, shipping_pending: shipping === null, total,
-    ...(d.paid ? { status: "pago", paid_at: new Date().toISOString() } : {}),
+    ...(paidAt ? { status, paid_at: paidAt } : {}),
   }).select("id,number").single();
   if (error || !order) return { ok: false, error: "Não foi possível criar o pedido. Tente novamente." };
 
   const { error: itemsErr } = await db.from("order_items").insert(
-    quote.lines.map((l) => ({ order_id: order.id, kind: l.kind, ref_id: l.refId, label: l.label, quantity: l.quantity, unit_price: l.unitPrice, total: l.total })),
+    quote.lines.map((l) => ({ order_id: order.id, kind: l.kind, ref_id: l.refId, label: l.label, quantity: l.quantity, unit_price: l.unitPrice, total: l.total, produced: status === "entregue" })),
   );
   if (itemsErr) {
     await db.from("orders").delete().eq("id", order.id);

@@ -149,3 +149,15 @@ export function orderMessage(o: Order, baseUrl = ORDERS_URL): string {
     : `Para pagar com PIX (copia e cola), acesse: ${baseUrl}/pedido/${o.id}`;
   return [head, "", ...lines, "", ...money, "", pay, "", "Qualquer dúvida, é só falar por aqui!"].join("\n");
 }
+
+/** Hoje no fuso de São Paulo, "AAAA-MM-DD". */
+export const todaySP = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+
+/** Data informada para um pedido (histórico): ISO ao meio-dia de São Paulo, ou undefined se for hoje (usa o horário real). Rejeita futuro e datas antes de 2024. */
+export function orderDateISO(date: string | undefined, today = todaySP()): { ok: true; iso?: string } | { ok: false; error: string } {
+  if (!date || date === today) return { ok: true };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return { ok: false, error: "Data do pedido inválida." };
+  if (date > today) return { ok: false, error: "A data do pedido não pode ser no futuro." };
+  if (date < "2024-01-01") return { ok: false, error: "Data do pedido muito antiga. Confira o ano." };
+  return { ok: true, iso: `${date}T12:00:00-03:00` };
+}

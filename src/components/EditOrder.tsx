@@ -4,7 +4,7 @@ import { browserClient } from "@/lib/supabase-browser";
 import { createStaffOrder, editOrder } from "@/app/painel/actions";
 import { COLLECTIONS, PRICES, TRIOS, trioShort } from "@/lib/catalog";
 import { discountAmount, quoteCart, shippingFor } from "@/lib/pricing";
-import { brl, orderToCart, type Order } from "@/lib/orders";
+import { brl, orderToCart, todaySP, type Order } from "@/lib/orders";
 import { QtyControl } from "@/components/order/ui";
 
 type Cart = ReturnType<typeof orderToCart>["cart"];
@@ -21,8 +21,9 @@ const unitPrice = (k: Kind) => (k === "trios" ? PRICES.trio : PRICES[k]);
 const EMPTY = { name: "", phone: "", cep: "", street: "", number: "", complement: "", district: "", city: "", uf: "SP", notes: "" };
 
 /** Edita um pedido existente (`order`) ou, sem `order`, cria um pedido novo feito fora do site. */
-export default function EditOrder({ order, onClose, onSaved }: { order?: Order; onClose: () => void; onSaved: (msg?: string) => void }) {
-  const [paid, setPaid] = useState(false);
+export default function EditOrder({ order, onClose, onSaved }: { order?: Order; onClose: () => void; onSaved: (msg?: string, status?: string) => void }) {
+  const [status, setStatus] = useState<"aguardando_pagamento" | "pago" | "entregue">("aguardando_pagamento");
+  const [orderDate, setOrderDate] = useState(todaySP());
   const [dType, setDType] = useState<"percent" | "amount">("percent");
   const [dText, setDText] = useState("");
   const [cart, setCart] = useState<Cart>(() => (order ? orderToCart(order.order_items).cart : { trios: {}, box3: {}, box6: {} }));
@@ -63,10 +64,10 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
     const { data } = await browserClient().auth.getSession();
     const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
     const token = data.session?.access_token ?? "";
-    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, paid, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, status, orderDate, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`);
+    onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`, status);
   }
 
   return (
@@ -111,7 +112,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
         {!order && auto === null && (
           <section className="space-y-2">
             <h3 className="text-sm font-semibold uppercase text-ink/60">Frete combinado (fora de São Paulo capital)</h3>
-            <input className="input" inputMode="decimal" placeholder="Ex.: 25 (deixe vazio se ainda não combinou)" value={freteText} onChange={(e) => setFreteText(e.target.value.replace(/[^\d.,]/g, ""))} />
+            <input className="input" inputMode="decimal" placeholder="Ex.: 25 (vazio se não combinou)" value={freteText} onChange={(e) => setFreteText(e.target.value.replace(/[^\d.,]/g, ""))} />
           </section>
         )}
 
@@ -134,7 +135,20 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           <div className="mt-1 flex justify-between border-t border-gold-100 pt-1 text-base"><span>Novo total</span><b>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b></div>
         </section>
 
-        {!order && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={paid} onChange={(e) => setPaid(e.target.checked)} />Pagamento já confirmado (entra como Pago)</label>}
+        {!order && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase text-ink/60">Situação e data do pedido</h3>
+            <select className="input" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+              <option value="aguardando_pagamento">Aguardando pagamento</option>
+              <option value="pago">Pago</option>
+              <option value="entregue">Entregue (pedido antigo, já pago)</option>
+            </select>
+            <label className="block text-xs text-ink/70">Data do pedido (para pedidos antigos, coloque a data real)
+              <input className="input mt-1" type="date" max={todaySP()} min="2024-01-01" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
+            </label>
+            {orderDate < todaySP() && <p className="text-xs text-ink/70">Pedido antigo: entra na data informada e conta no faturamento daquele mês. O valor usa os preços atuais do catálogo; se o preço era diferente, ajuste com o desconto.</p>}
+          </section>
+        )}
         {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
         <div className="flex gap-2"><button className="btn-gold flex-1" disabled={busy} onClick={save}>{busy ? "Salvando…" : order ? "Salvar alterações" : "Criar pedido"}</button><button className="rounded-full border border-gold-300 px-5 py-3" onClick={onClose}>Cancelar</button></div>
       </div>

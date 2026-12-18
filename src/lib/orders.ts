@@ -7,7 +7,7 @@ export type Item = { id: string; order_id: string; kind: "unit" | "box3" | "box6
 export type Order = {
   id: string; number: number; status: Status; customer_name: string; customer_phone: string;
   cep: string; street: string; address_number: string; complement: string | null; district: string; city: string; uf: string;
-  notes: string | null; subtotal: number; discount?: number; shipping: number | null; shipping_pending: boolean; total: number;
+  notes: string | null; subtotal: number; discount?: number; pickup?: boolean; shipping: number | null; shipping_pending: boolean; total: number;
   paid_at: string | null; created_at: string; order_items: Item[];
 };
 
@@ -133,7 +133,7 @@ export function weekSummary(orders: Order[], now = new Date()) {
 }
 
 /** Frete combinado à mão: só vale para regiões fora de São Paulo capital (lá o frete é fixo). */
-export const needsManualShipping = (o: Pick<Order, "city" | "uf">) => shippingFor(o.city, o.uf) === null;
+export const needsManualShipping = (o: Pick<Order, "city" | "uf"> & { pickup?: boolean }) => !o.pickup && shippingFor(o.city, o.uf) === null;
 
 export const ORDERS_URL = process.env.NEXT_PUBLIC_ORDERS_URL ?? "https://pedidos.wondertea.com.br";
 
@@ -141,9 +141,9 @@ export const ORDERS_URL = process.env.NEXT_PUBLIC_ORDERS_URL ?? "https://pedidos
 export function orderMessage(o: Order, baseUrl = ORDERS_URL): string {
   const discount = Number(o.discount ?? 0);
   const lines = o.order_items.map((i) => `• ${i.quantity}× ${i.label}`);
-  const frete = o.shipping_pending ? "a combinar" : brl(o.shipping ?? 0);
+  const frete = o.pickup ? "Entrega em mãos (sem frete)" : o.shipping_pending ? "a combinar" : brl(o.shipping ?? 0);
   const head = `Olá, ${o.customer_name.split(" ")[0]}! Aqui é da Wonder Tea 💛 Seu pedido #${o.number} ficou assim:`;
-  const money = [`Produtos: ${brl(o.subtotal)}`, ...(discount > 0 ? [`Desconto: − ${brl(discount)}`] : []), `Frete combinado: ${frete}`, `*Total: ${brl(o.total)}*`];
+  const money = [`Produtos: ${brl(o.subtotal)}`, ...(discount > 0 ? [`Desconto: − ${brl(discount)}`] : []), `${o.pickup ? "Frete" : "Frete combinado"}: ${frete}`, `*Total: ${brl(o.total)}*`];
   const pay = o.paid_at
     ? `Como os produtos já foram pagos, falta apenas o frete (${brl(o.shipping ?? 0)}). PIX: ${PIX_ACCOUNT.key} — ${PIX_ACCOUNT.name} (${PIX_ACCOUNT.bank}).`
     : `Para pagar com PIX (copia e cola), acesse: ${baseUrl}/pedido/${o.id}`;

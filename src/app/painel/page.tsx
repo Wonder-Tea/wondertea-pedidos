@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
 import { NEXT_ACTION, STATUS_LABEL, addressLine, brl, fmtDate, isShippingToArrange, itemDetail, needsManualShipping, orderMessage, orderToCart, productionSummary, waLink, type Order, type Status } from "@/lib/orders";
 import EditOrder from "@/components/EditOrder";
+import EditCustomer from "@/components/EditCustomer";
 import Finance from "@/components/Finance";
 import { setOrderShipping, testTelegram } from "@/app/painel/actions";
 import Welcome, { type Quick } from "@/components/Welcome";
@@ -94,6 +95,7 @@ function Orders() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sound, setSound] = useState(false);
   const [editing, setEditing] = useState<Order>();
+  const [editingCustomer, setEditingCustomer] = useState<Order>();
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
@@ -215,6 +217,7 @@ function Orders() {
                     <button className="flex-1 text-left" onClick={() => setOpen(isOpen ? undefined : o.id)}>
                       <div className="flex flex-wrap items-center gap-2">
                         <b>#{o.number}</b><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[o.status]}`}>{STATUS_LABEL[o.status]}</span>
+                        {o.pickup && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800">entrega em mãos</span>}
                         {o.shipping_pending && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800">frete a combinar</span>}
                       </div>
                       <div className="mt-1 text-sm">{o.customer_name} · {o.city}/{o.uf}</div>
@@ -237,15 +240,16 @@ function Orders() {
                       <p><b>Entrega:</b> {addressLine(o)}</p>
                       <p><b>Contato:</b> <a className="text-gold-700 underline" href={waLink(o.customer_phone, `Olá, ${o.customer_name.split(" ")[0]}! Aqui é da Wonder Tea sobre o seu pedido #${o.number}.`)} target="_blank" rel="noreferrer">{o.customer_phone}</a></p>
                       {o.notes && <p><b>Obs.:</b> {o.notes}</p>}
-                      <p><b>Total:</b> {brl(o.total)}{Number(o.discount ?? 0) > 0 && ` (desconto de ${brl(Number(o.discount))})`}{o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
+                      <p><b>Total:</b> {brl(o.total)}{Number(o.discount ?? 0) > 0 && ` (desconto de ${brl(Number(o.discount))})`}{o.pickup ? " (entrega em mãos, sem frete)" : o.shipping_pending ? " + frete a combinar" : ` (frete ${brl(o.shipping ?? 0)})`}</p>
                       <ShippingBox key={o.id + String(o.shipping) + o.shipping_pending} o={o} onSaved={load} />
-                      {!o.shipping_pending && !needsManualShipping(o) && o.status === "aguardando_pagamento" && (
+                      {!o.pickup && !o.shipping_pending && !needsManualShipping(o) && o.status === "aguardando_pagamento" && (
                         <a className="block rounded-full border border-gold-300 px-4 py-2 text-center" href={waLink(o.customer_phone, orderMessage(o))} target="_blank" rel="noreferrer">Enviar pedido ao WhatsApp da cliente</a>
                       )}
                       <div className="flex flex-wrap gap-2">
                         {o.status === "aguardando_pagamento" && (orderToCart(o.order_items).unknown.length
                           ? <span className="self-center text-xs text-ink/60">Pedido antigo: itens fora do catálogo atual, não editável.</span>
                           : <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => setEditing(o)}>Editar pedido</button>)}
+                        <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => setEditingCustomer(o)}>Dados da cliente</button>
                         {next && <button className="btn-gold !py-2" onClick={() => setStatus(o, next.to)}>{next.label}</button>}
                         <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printIds([o.id])}>Imprimir</button>
                         <button className="rounded-full border border-gold-300 px-4 py-2" onClick={() => printTags([o.id])}>Etiqueta</button>
@@ -260,6 +264,7 @@ function Orders() {
         </>
       )}
       {creating && <EditOrder onClose={() => setCreating(false)} onSaved={(m, st) => { setCreating(false); setNotice(m); setView("pedidos"); setFilter(st === "entregue" ? "entregue" : st === "pago" ? "pago" : "ativos"); load(); }} />}
+      {editingCustomer && <EditCustomer key={editingCustomer.id} order={editingCustomer} onClose={() => setEditingCustomer(undefined)} onSaved={(m) => { setEditingCustomer(undefined); setNotice(m); load(); }} />}
       {editing && <EditOrder key={editing.id} order={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
     </main>
   );

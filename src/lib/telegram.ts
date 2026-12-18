@@ -3,7 +3,7 @@ import { orderShortLines, brl, type Item } from "./orders";
 export type NewOrderInfo = {
   number: number; customerName: string; city: string; uf: string;
   items: Pick<Item, "kind" | "ref_id" | "quantity" | "label">[];
-  total: number; shippingPending: boolean; discount?: number;
+  total: number; shippingPending: boolean; discount?: number; pickup?: boolean;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -12,7 +12,7 @@ const shortName = (n: string) => { const p = n.trim().split(/\s+/); return p.len
 
 export function newOrderText(o: NewOrderInfo, panelUrl = "https://painel.wondertea.com.br"): string {
   const items = orderShortLines(o.items as Item[]).join("\n");
-  const total = `${brl(o.total)}${o.shippingPending ? " + frete a combinar" : " (com frete)"}`;
+  const total = `${brl(o.total)}${o.pickup ? " (entrega em mãos, sem frete)" : o.shippingPending ? " + frete a combinar" : " (com frete)"}`;
   return [
     `🛍️ <b>Novo pedido #${o.number}</b>`,
     `${esc(shortName(o.customerName))} · ${esc(o.city)}/${esc(o.uf.toUpperCase())}`,

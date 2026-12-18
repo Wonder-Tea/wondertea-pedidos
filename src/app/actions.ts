@@ -20,6 +20,7 @@ const schema = z.object({
   city: z.string().trim().min(2).max(80),
   uf: z.string().trim().length(2),
   notes: z.string().trim().max(500).optional(),
+  pickup: z.boolean().optional(),
   sessionId: z.string().max(80).optional(),
 });
 
@@ -34,7 +35,8 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
   const quote = quoteCart(d.cart);
   if (!quote.ok) return { error: quote.errors[0] };
 
-  const shipping = shippingFor(d.city, d.uf);
+  const pickup = d.pickup === true;
+  const shipping = pickup ? 0 : shippingFor(d.city, d.uf);
   const total = quote.subtotal + (shipping ?? 0);
 
   const db = adminClient();
@@ -44,7 +46,7 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
       customer_name: d.name, customer_phone: d.phone, cep: d.cep, street: d.street,
       address_number: d.number, complement: d.complement || null, district: d.district,
       city: d.city, uf: d.uf.toUpperCase(), notes: d.notes || null,
-      subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total,
+      subtotal: quote.subtotal, shipping, shipping_pending: shipping === null, total, pickup,
     })
     .select("id,number")
     .single();
@@ -61,7 +63,7 @@ export async function submitOrder(input: unknown): Promise<SubmitResult> {
   if (d.sessionId) await db.from("funnel_events").upsert({ session_id: d.sessionId, event: "submitted" }, { onConflict: "session_id,event", ignoreDuplicates: true });
 
   after(() => notifyNewOrder({
-    number: order.number, customerName: d.name, city: d.city, uf: d.uf, total, shippingPending: shipping === null,
+    number: order.number, customerName: d.name, city: d.city, uf: d.uf, total, shippingPending: shipping === null, pickup,
     items: quote.lines.map((l) => ({ kind: l.kind, ref_id: l.refId, quantity: l.quantity, label: l.label })),
   }));
 

@@ -27,6 +27,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const [dType, setDType] = useState<"percent" | "amount">("percent");
   const [dText, setDText] = useState("");
   const [totalText, setTotalText] = useState("");
+  const [pickup, setPickup] = useState(false);
   const [cart, setCart] = useState<Cart>(() => (order ? orderToCart(order.order_items).cart : { trios: {}, box3: {}, box6: {} }));
   const [f, setF] = useState(order ? { name: order.customer_name, phone: order.customer_phone, cep: order.cep, street: order.street, number: order.address_number, complement: order.complement ?? "", district: order.district, city: order.city, uf: order.uf, notes: order.notes ?? "" } : EMPTY);
   const [addKind, setAddKind] = useState<Kind>("box3");
@@ -55,7 +56,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
   const freteManual = freteText.trim() === "" ? undefined : Number(freteText.replace(",", "."));
   const keepManual = !!order && !order.shipping_pending && order.shipping != null && shippingFor(order.city, order.uf) === null;
   const auto = shippingFor(f.city, f.uf);
-  const shipping = auto ?? (order ? (keepManual ? Number(order.shipping) : null) : Number.isFinite(freteManual) ? (freteManual as number | undefined) ?? null : null);
+  const shipping = (order ? order.pickup === true : pickup) ? 0 : auto ?? (order ? (keepManual ? Number(order.shipping) : null) : Number.isFinite(freteManual) ? (freteManual as number | undefined) ?? null : null);
   const preview = useMemo(() => { const q = quoteCart(cart); return q.ok ? q.subtotal : 0; }, [cart]);
   const customTotal = !order && totalText.trim() !== "" && Number.isFinite(Number(totalText.replace(",", "."))) ? Number(totalText.replace(",", ".")) : undefined;
   const dValue = Number(dText.replace(",", ".")) || 0;
@@ -66,7 +67,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
     const { data } = await browserClient().auth.getSession();
     const body = { cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes };
     const token = data.session?.access_token ?? "";
-    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, status, orderDate, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, customTotal, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
+    const r = order ? await editOrder(token, { orderId: order.id, ...body }) : await createStaffOrder(token, { ...body, status, orderDate, discount: dValue > 0 ? { type: dType, value: dValue } : undefined, customTotal, pickup, manualShipping: auto === null && freteManual !== undefined && Number.isFinite(freteManual) ? freteManual : undefined });
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     onSaved(order ? undefined : `Pedido #${(r as { number: number }).number} criado. Total ${brl(r.total)}${shipping === null ? " + frete a combinar" : ""}.`, status);
@@ -111,7 +112,14 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
           <textarea className="input" rows={2} placeholder="Observações" value={f.notes} onChange={set("notes")} />
         </section>
 
-        {!order && auto === null && (
+        {!order && (
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gold-100 p-3 text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={pickup} onChange={(e) => setPickup(e.target.checked)} />
+            <span><b>Entrega em mãos (sem frete)</b></span>
+          </label>
+        )}
+
+        {!order && !pickup && auto === null && (
           <section className="space-y-2">
             <h3 className="text-sm font-semibold uppercase text-ink/60">Frete combinado (fora de São Paulo capital)</h3>
             <input className="input" inputMode="decimal" placeholder="Ex.: 25 (vazio se não combinou)" value={freteText} onChange={(e) => setFreteText(e.target.value.replace(/[^\d.,]/g, ""))} />
@@ -133,7 +141,7 @@ export default function EditOrder({ order, onClose, onSaved }: { order?: Order; 
         <section className="rounded-xl bg-gold-50 p-3 text-sm">
           <div className="flex justify-between"><span>Produtos</span><b>{brl(preview)}</b></div>
           {customTotal === undefined && discount > 0 && <div className="flex justify-between text-emerald-800"><span>Desconto</span><b>− {brl(discount)}</b></div>}
-          <div className="flex justify-between"><span>Frete</span><b>{shipping === null ? "a combinar" : brl(shipping)}</b></div>
+          <div className="flex justify-between"><span>Frete</span><b>{(order ? order.pickup : pickup) ? "entrega em mãos" : shipping === null ? "a combinar" : brl(shipping)}</b></div>
           <div className="mt-1 flex items-center justify-between gap-3 border-t border-gold-100 pt-1 text-base">
             <span>{order ? "Novo total" : "Total"}</span>
             {order ? <b>{brl(preview - discount + (shipping ?? 0))}{shipping === null ? " + frete" : ""}</b> : (

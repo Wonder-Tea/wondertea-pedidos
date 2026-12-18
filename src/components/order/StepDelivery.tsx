@@ -6,9 +6,9 @@ import { describeLine } from "./StepReview";
 
 export type Fields = { name: string; phone: string; cep: string; street: string; number: string; complement: string; district: string; city: string; uf: string; notes: string };
 
-export default function StepDelivery({ f, set, cepMsg, onCep, lines, subtotal, shipping, onSubmit }: {
+export default function StepDelivery({ f, set, cepMsg, onCep, lines, subtotal, shipping, pickup, setPickup, onSubmit }: {
   f: Fields; set: (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void; cepMsg?: string;
-  onCep: (v: string) => void; lines: OrderLine[]; subtotal: number; shipping: number | null | undefined; onSubmit: (e: React.FormEvent) => void;
+  onCep: (v: string) => void; lines: OrderLine[]; subtotal: number; shipping: number | null | undefined; pickup: boolean; setPickup: (v: boolean) => void; onSubmit: (e: React.FormEvent) => void;
 }) {
   const [open, setOpen] = useState(false);
   const total = subtotal + (shipping ?? 0);
@@ -40,11 +40,16 @@ export default function StepDelivery({ f, set, cepMsg, onCep, lines, subtotal, s
       </div>
       <textarea id="f-notes" className="input" rows={2} placeholder="Observações (opcional)" value={f.notes} onChange={set("notes")} />
 
+      <label className="card flex cursor-pointer items-start gap-3 p-3.5 text-sm">
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={pickup} onChange={(e) => setPickup(e.target.checked)} />
+        <span><b>Entrega em mãos (sem frete)</b><span className="block text-xs text-ink/70">Para quem combinou de receber o pedido pessoalmente com a gente.</span></span>
+      </label>
+
       <dl className="card space-y-1 p-4 text-sm">
         <div className="flex justify-between"><dt>Produtos</dt><dd className="tabular-nums">{brl(subtotal)}</dd></div>
-        <div className="flex justify-between"><dt>Entrega (motoboy)</dt><dd>{shipping === undefined ? "informe o CEP" : shipping === null ? "a combinar" : brl(shipping)}</dd></div>
-        <div className="flex justify-between border-t border-gold-100 pt-2 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{brl(total)}{shipping === null && " + frete"}</dd></div>
-        {shipping === null && <p className="pt-1 text-xs text-ink/70">Fora de São Paulo capital, calculamos o frete pela sua região e te avisamos no WhatsApp antes do pagamento.</p>}
+        <div className="flex justify-between"><dt>{pickup ? "Entrega" : "Entrega (motoboy)"}</dt><dd>{pickup ? "em mãos · sem frete" : shipping === undefined ? "informe o CEP" : shipping === null ? "a combinar" : brl(shipping)}</dd></div>
+        <div className="flex justify-between border-t border-gold-100 pt-2 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{brl(total)}{!pickup && shipping === null && " + frete"}</dd></div>
+        {!pickup && shipping === null && <p className="pt-1 text-xs text-ink/70">Fora de São Paulo capital, calculamos o frete pela sua região e te avisamos no WhatsApp antes do pagamento.</p>}
       </dl>
     </form>
   );

@@ -17,6 +17,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { data: order } = await db.from("orders").select("*, order_items(*)").eq("id", id).single();
   if (!order) notFound();
 
+  const pickup = order.pickup === true;
   const pending = order.shipping_pending as boolean;
   const pix = pending ? null : buildPix({ ...PIX_ACCOUNT, amount: Number(order.total), txid: `WT${order.number}` });
   const { cart, unknown } = orderToCart(order.order_items as Item[]);
@@ -42,7 +43,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           ))}
         </ul>
         <dl className="mt-3 space-y-1 text-sm">
-          <div className="flex justify-between"><dt>Entrega</dt><dd>{pending ? "a combinar" : brl(order.shipping)}</dd></div>
+          <div className="flex justify-between"><dt>Entrega</dt><dd>{pickup ? "Entrega em mãos (sem frete)" : pending ? "a combinar" : brl(order.shipping)}</dd></div>
           <div className="flex justify-between text-base font-semibold"><dt>Total</dt><dd>{brl(order.total)}{pending && " + frete"}</dd></div>
         </dl>
       </section>

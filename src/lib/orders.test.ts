@@ -81,6 +81,13 @@ describe("frete combinado e mensagem de WhatsApp", () => {
     expect(needsManualShipping(osasco)).toBe(true);
     expect(needsManualShipping(o({}))).toBe(false);
   });
+  it("entrega em mãos não precisa de frete e aparece na mensagem", () => {
+    const maos = { ...osasco, pickup: true, shipping: 0, total: 116 };
+    expect(needsManualShipping(maos)).toBe(false);
+    const m = orderMessage(maos, "https://x.test");
+    expect(m).toContain("Frete: Entrega em mãos (sem frete)");
+    expect(m).not.toContain("Frete combinado");
+  });
   it("mensagem traz itens, frete, total e link do PIX", () => {
     const m = orderMessage(osasco, "https://x.test");
     expect(m).toContain("Olá, Ana!");

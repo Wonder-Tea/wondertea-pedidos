@@ -21,6 +21,7 @@ export default function OrderForm() {
   const [tab, setTab] = useState<Tab>("box3");
   const [cart, setCart] = useState<Cart>(EMPTY_CART);
   const [f, setF] = useState<Fields>(EMPTY_FORM);
+  const [pickup, setPickup] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string>();
   const [cepMsg, setCepMsg] = useState<string>();
@@ -31,14 +32,14 @@ export default function OrderForm() {
   const valid = quote.ok;
   const subtotal = quote.ok ? quote.subtotal : 0;
   const itemCount = [cart.trios, cart.box3, cart.box6].flatMap((m) => Object.values(m)).reduce((a, b) => a + b, 0);
-  const shipping = f.city && f.uf ? shippingFor(f.city, f.uf) : undefined;
+  const shipping = pickup ? 0 : f.city && f.uf ? shippingFor(f.city, f.uf) : undefined;
 
   // Recupera carrinho/dados e abre no passo indicado pelo endereço (#passo-N), se o carrinho permitir.
   useEffect(() => {
     const saved = read<Cart>(localStorage, CART_KEY);
-    const savedForm = read<Fields>(sessionStorage, FORM_KEY);
+    const savedForm = read<Fields & { pickup?: boolean }>(sessionStorage, FORM_KEY);
     if (saved) setCart({ ...EMPTY_CART, ...saved });
-    if (savedForm) setF({ ...EMPTY_FORM, ...savedForm });
+    if (savedForm) { const { pickup: p, ...rest } = savedForm; setF({ ...EMPTY_FORM, ...rest }); setPickup(p === true); }
     const m = /^#passo-([23])$/.exec(location.hash);
     const ok = saved ? quoteCart({ ...EMPTY_CART, ...saved }).ok : false;
     const start = m && ok ? Number(m[1]) : 1;
@@ -49,7 +50,7 @@ export default function OrderForm() {
   }, []);
 
   useEffect(() => { if (ready) write(localStorage, CART_KEY, cart); }, [cart, ready]);
-  useEffect(() => { if (ready) write(sessionStorage, FORM_KEY, f); }, [f, ready]);
+  useEffect(() => { if (ready) write(sessionStorage, FORM_KEY, { ...f, pickup }); }, [f, pickup, ready]);
 
   // Botão voltar/avançar do navegador percorre os passos.
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function OrderForm() {
     setError(undefined);
     if (!quote.ok) { setError(quote.errors[0]); return; }
     start(async () => {
-      const res = await submitOrder({ cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes, sessionId: sessionId() });
+      const res = await submitOrder({ cart, name: f.name, phone: f.phone, cep: f.cep, street: f.street, number: f.number, complement: f.complement, district: f.district, city: f.city, uf: f.uf, notes: f.notes, pickup, sessionId: sessionId() });
       if (res?.error) setError(res.error);
     });
   }
@@ -135,7 +136,7 @@ export default function OrderForm() {
         {step === 1 && <PendingOrderBanner />}
         {step === 1 && <StepChoose tab={tab} setTab={setTab} cart={cart} onBump={bump} onZoom={setZoom} />}
         {step === 2 && <StepReview quote={quote} onBump={bump} onBack={() => go(1)} />}
-        {step === 3 && quote.ok && <StepDelivery f={f} set={set} cepMsg={cepMsg} onCep={lookupCep} lines={quote.lines} subtotal={subtotal} shipping={shipping} onSubmit={submit} />}
+        {step === 3 && quote.ok && <StepDelivery f={f} set={set} cepMsg={cepMsg} onCep={lookupCep} lines={quote.lines} subtotal={subtotal} shipping={shipping} pickup={pickup} setPickup={setPickup} onSubmit={submit} />}
         {error && step === 3 && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       </main>
 
@@ -147,7 +148,7 @@ export default function OrderForm() {
           </>)}
           {step === 2 && <button type="button" className="btn-gold w-full" disabled={!valid} onClick={() => go(3)}>Continuar</button>}
           {step === 3 && (<>
-            <div className="min-w-0 flex-1 leading-tight"><b className="text-[17px] tabular-nums">{brl(total)}{shippingLabel}</b><div className="text-[13px] text-ink/70">{shipping === undefined ? "frete após o CEP" : shipping === null ? "frete a combinar" : "com entrega"}</div></div>
+            <div className="min-w-0 flex-1 leading-tight"><b className="text-[17px] tabular-nums">{brl(total)}{shippingLabel}</b><div className="text-[13px] text-ink/70">{pickup ? "entrega em mãos, sem frete" : shipping === undefined ? "frete após o CEP" : shipping === null ? "frete a combinar" : "com entrega"}</div></div>
             <button type="submit" form="order-form" className="btn-gold whitespace-nowrap" disabled={pending}>{pending ? "Enviando…" : "Finalizar e pagar com PIX"}</button>
           </>)}
         </div>
